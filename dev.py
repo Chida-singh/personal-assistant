@@ -36,7 +36,8 @@ def main():
 
     ensure_frontend_dependencies(frontend_dir)
 
-    python_exe = sys.executable
+    venv_python = root_dir / "backend" / ".venv" / "Scripts" / "python.exe"
+    python_exe = str(venv_python) if venv_python.exists() else sys.executable
 
     print("[dev] Starting FastAPI Backend on http://localhost:8000...")
     backend_proc = subprocess.Popen(

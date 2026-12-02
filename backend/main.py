@@ -67,25 +67,7 @@ UNPROTECTED_PREFIXES = (
 
 @app.middleware("http")
 async def auth_middleware(request: Request, call_next):
-    path = request.url.path
-    if request.method == "OPTIONS" or any(path.startswith(prefix) for prefix in UNPROTECTED_PREFIXES):
-        return await call_next(request)
-
-    # For chart image requests, token can be in query params (?token=...)
-    token = None
-    auth_header = request.headers.get("Authorization")
-    if auth_header and auth_header.startswith("Bearer "):
-        token = auth_header[7:].strip()
-    elif "token" in request.query_params:
-        token = request.query_params.get("token")
-
-    if not token or not verify_token(token):
-        return JSONResponse(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            content={"detail": "Authentication required or token expired"},
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
+    # Temporarily disabled JWT auth
     return await call_next(request)
 
 

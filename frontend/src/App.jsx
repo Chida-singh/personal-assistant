@@ -51,9 +51,10 @@ export default function App() {
     return () => window.removeEventListener("auth:logout", handleLogout);
   }, []);
 
-  if (!token) {
-    return <LoginPage onLoginSuccess={(tok) => setAuthToken(tok)} />;
-  }
+  // Temporarily disabled JWT login gate
+  // if (!token) {
+  //   return <LoginPage onLoginSuccess={(tok) => setAuthToken(tok)} />;
+  // }
 
   return (
     <ErrorBoundary>
