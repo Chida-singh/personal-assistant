@@ -50,35 +50,35 @@ Your Phone / Laptop / Any device
 ## 🔴 PHASE 1 — Infrastructure (Do This First)
 
 ### 1.1 — Provision the Google Cloud VM
-- [ ] Create a Google Cloud account (requires credit card — won't be charged)
-- [ ] Create an e2-micro VM instance:
+- [x] Create a Google Cloud account (requires credit card — won't be charged)
+- [x] Create an e2-micro VM instance:
   - Region: `us-west1` (Oregon) — required for free tier
   - Machine type: `e2-micro`
   - Boot disk: 30 GB Standard persistent disk (HDD, not SSD)
   - OS: Ubuntu 22.04 LTS
-- [ ] Set up SSH key access (disable password login)
-- [ ] Configure firewall rules: allow ports 80, 443 (HTTP/HTTPS) only
-- [ ] Reserve a static external IP address (free while attached to running VM)
+- [x] Set up SSH key access (disable password login)
+- [x] Configure firewall rules: allow ports 80, 443 (HTTP/HTTPS) only
+- [x] Reserve a static external IP address (free while attached to running VM)
 - [ ] Point a domain or subdomain to the VM IP (optional — use free `.duckdns.org` if no domain)
 
 ### 1.2 — Set Up the VM Environment
-- [ ] SSH into VM and install: `python3`, `pip`, `git`, `nginx` or `caddy`
-- [ ] Clone the repo onto the VM
-- [ ] Create Python virtual environment, `pip install -r requirements.txt`
+- [x] SSH into VM and install: `python3`, `pip`, `git`, `nginx` or `caddy` (plus 1 GB swap)
+- [x] Clone the repo onto the VM
+- [x] Create Python virtual environment, `pip install -r backend/requirements.txt`
 - [ ] Set up **Caddy** (easiest HTTPS) — auto-renews Let's Encrypt SSL for free
   ```
   caddy reverse-proxy --from yourdomain.com --to localhost:8000
   ```
-- [ ] Create a `systemd` service for FastAPI — auto-starts on VM reboot:
+- [x] Create a `systemd` service for FastAPI — auto-starts on VM reboot:
   ```ini
   [Service]
   ExecStart=/path/to/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000
   Restart=always
   ```
-- [ ] Set environment variables in `/etc/environment` or a `.env` file (not in repo):
+- [x] Set environment variables in `/etc/environment` or a `.env` file (not in repo):
   - `GEMINI_API_KEY`
   - `JWT_SECRET`
-  - `VAULT_MASTER_KEY_HINT` (reminder only — key derived at runtime)
+  - `AUTH_USERNAME` / `AUTH_PASSWORD`
 
 ### 1.3 — Migrate Data Storage: JSON → SQLite
 > JSON files are fine for dev. SQLite is safer for production (concurrent writes, no corruption risk).
@@ -283,4 +283,4 @@ Your Phone / Laptop / Any device
 
 ---
 
-*Last updated: 2026-11-24*
+*Last updated: 2026-12-08*
