@@ -1,14 +1,18 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from sqlmodel import Field, SQLModel
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(index=True, unique=True)
     hashed_password: str
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class Todo(SQLModel, table=True):
@@ -18,7 +22,7 @@ class Todo(SQLModel, table=True):
     priority: str = Field(default="medium")  # high, medium, low
     due_date: Optional[str] = Field(default=None)  # YYYY-MM-DD
     tags: Optional[str] = Field(default="")  # comma-separated
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class Habit(SQLModel, table=True):
@@ -26,7 +30,7 @@ class Habit(SQLModel, table=True):
     name: str
     type: str = Field(default="checkbox")  # checkbox, number
     order: int = Field(default=0)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class HabitLog(SQLModel, table=True):
@@ -34,14 +38,14 @@ class HabitLog(SQLModel, table=True):
     date: str = Field(index=True)  # YYYY-MM-DD
     habit_id: str = Field(index=True)
     value: str  # JSON-encoded string (true, false, number)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class Note(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     key: str = Field(index=True, unique=True)
     value: str
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class Transaction(SQLModel, table=True):
@@ -56,7 +60,7 @@ class Transaction(SQLModel, table=True):
     account: str = Field(default="Main")
     user_confirmed: bool = Field(default=False)
     note: str = Field(default="")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class VaultItem(SQLModel, table=True):
@@ -66,7 +70,7 @@ class VaultItem(SQLModel, table=True):
     password: str = ""
     url: str = ""
     notes: str = ""
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class Event(SQLModel, table=True):
@@ -75,7 +79,7 @@ class Event(SQLModel, table=True):
     start_datetime: str
     end_datetime: Optional[str] = None
     description: Optional[str] = ""
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class JournalEntry(SQLModel, table=True):
@@ -84,6 +88,6 @@ class JournalEntry(SQLModel, table=True):
     mood: int = Field(default=3)  # 1 to 5 scale
     content: str = Field(default="")
     tags: Optional[str] = Field(default="")  # comma-separated
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
 

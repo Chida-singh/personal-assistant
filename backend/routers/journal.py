@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -77,7 +77,7 @@ def save_entry(body: JournalCreateOrUpdate, session: Session = Depends(get_sessi
         entry.mood = max(1, min(5, body.mood))
         entry.content = body.content
         entry.tags = body.tags or ""
-        entry.updated_at = datetime.utcnow()
+        entry.updated_at = datetime.now(timezone.utc)
         session.add(entry)
     else:
         entry = JournalEntry(

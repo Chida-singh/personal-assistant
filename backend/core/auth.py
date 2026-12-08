@@ -4,7 +4,7 @@ import hmac
 import json
 import os
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import Depends, HTTPException, status
@@ -115,7 +115,7 @@ def ensure_default_user(session: Session):
         user = User(
             username=default_user,
             hashed_password=hash_password(default_pass),
-            created_at=datetime.utcnow()
+            created_at=datetime.now(timezone.utc)
         )
         session.add(user)
         session.commit()
