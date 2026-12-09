@@ -59,13 +59,13 @@ Your Phone / Laptop / Any device
 - [x] Set up SSH key access (disable password login)
 - [x] Configure firewall rules: allow ports 80, 443 (HTTP/HTTPS) only
 - [x] Reserve a static external IP address (free while attached to running VM)
-- [ ] Point a domain or subdomain to the VM IP (optional — use free `.duckdns.org` if no domain)
+- [x] Point a domain or subdomain to the VM IP (optional — use free `.duckdns.org` if no domain)
 
 ### 1.2 — Set Up the VM Environment
 - [x] SSH into VM and install: `python3`, `pip`, `git`, `nginx` or `caddy` (plus 1 GB swap)
 - [x] Clone the repo onto the VM
 - [x] Create Python virtual environment, `pip install -r backend/requirements.txt`
-- [ ] Set up **Caddy** (easiest HTTPS) — auto-renews Let's Encrypt SSL for free
+- [x] Set up **Caddy** (easiest HTTPS) — auto-renews Let's Encrypt SSL for free
   ```
   caddy reverse-proxy --from yourdomain.com --to localhost:8000
   ```
@@ -120,10 +120,10 @@ Your Phone / Laptop / Any device
 ### 1.6 — Deploy Frontend to Vercel
 - [x] Run `npm run build` in `/frontend` → generates `frontend/dist/`
 - [x] Update `frontend/src/api.js` to use `VITE_API_BASE_URL` env variable
-- [ ] Create a Vercel account, connect GitHub repo
-- [ ] Set build output to `frontend/dist`, root to `frontend/`
-- [ ] Add environment variable in Vercel: `VITE_API_BASE_URL=https://yourdomain.com`
-- [ ] Every `git push` → Vercel auto-redeploys the frontend
+- [x] Create a Vercel account, connect GitHub repo
+- [x] Set build output to `frontend/dist`, root to `frontend/`
+- [x] Add environment variable in Vercel: `VITE_API_BASE_URL=https://yourdomain.com`
+- [x] Every `git push` → Vercel auto-redeploys the frontend
 
 
 ---
