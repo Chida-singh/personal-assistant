@@ -1,15 +1,15 @@
 """
-LLM Fallback Client — supports Ollama locally and Google Gemini Flash in cloud.
+LLM Fallback Client — supports llama.cpp (local), Ollama (local), and Google Gemini Flash (cloud).
 """
 
 import json
 import os
 import re
 from datetime import datetime
-from typing import AsyncGenerator, Optional
 
 import httpx
 
+LLAMA_CPP_URL = os.getenv("LLAMA_CPP_URL", "http://localhost:8080/v1/chat/completions")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
 LLM_MODEL = os.getenv("LLM_MODEL", "gemma4")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -48,6 +48,16 @@ def build_system_prompt() -> str:
     return _SYSTEM_TEMPLATE.format(now=datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
+def check_llama_cpp_alive() -> bool:
+    try:
+        base = LLAMA_CPP_URL.split("/v1/")[0]
+        with httpx.Client(timeout=1.0) as client:
+            res = client.get(f"{base}/health")
+            return res.status_code == 200
+    except Exception:
+        return False
+
+
 def check_ollama_alive() -> bool:
     try:
         with httpx.Client(timeout=1.0) as client:
@@ -59,7 +69,9 @@ def check_ollama_alive() -> bool:
 
 
 def get_llm_source() -> str:
-    """Returns 'ollama', 'gemini', or 'offline'."""
+    """Returns 'llama.cpp', 'ollama', 'gemini', or 'offline'."""
+    if check_llama_cpp_alive():
+        return "llama.cpp"
     if check_ollama_alive():
         return "ollama"
     api_key = os.getenv("GEMINI_API_KEY") or GEMINI_API_KEY
@@ -68,15 +80,59 @@ def get_llm_source() -> str:
     return "offline"
 
 
+def _strip_fences(text: str) -> str:
+    text = re.sub(r"```(?:json)?\s*", "", text).replace("```", "").strip()
+    return text
+
+
+def _call_llama_cpp(message: str, history: list[dict], system_prompt: str, timeout: float = 90.0) -> str:
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.extend(history[-8:])
+    messages.append({"role": "user", "content": message})
+
+    with httpx.Client(timeout=timeout) as client:
+        resp = client.post(
+            LLAMA_CPP_URL,
+            json={
+                "messages": messages,
+                "temperature": 0.3,
+                "response_format": {"type": "json_object"},
+                "stream": False,
+            },
+        )
+        resp.raise_for_status()
+        content = resp.json()["choices"][0]["message"]["content"]
+        return _strip_fences(content)
+
+
+def _call_ollama(message: str, history: list[dict], system_prompt: str, timeout: float = 90.0) -> str:
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.extend(history[-8:])
+    messages.append({"role": "user", "content": message})
+
+    with httpx.Client(timeout=timeout) as client:
+        resp = client.post(
+            OLLAMA_URL,
+            json={
+                "model": LLM_MODEL,
+                "format": "json",
+                "messages": messages,
+                "stream": False,
+            },
+        )
+        resp.raise_for_status()
+        return _strip_fences(resp.json().get("message", {}).get("content", ""))
+
+
 def _call_gemini(message: str, history: list[dict], system_prompt: str) -> str:
     api_key = os.getenv("GEMINI_API_KEY") or GEMINI_API_KEY
     if not api_key:
-        return json.dumps({
-            "intent": "general_chat",
-            "parameters": {"message": "Ollama is not running and GEMINI_API_KEY is not set. Please set GEMINI_API_KEY in .env."}
-        })
+        raise RuntimeError("GEMINI_API_KEY is not set.")
 
-    # Prepare Gemini generateContent payload
     contents = []
     for h in history[-8:]:
         role = "user" if h.get("role") == "user" else "model"
@@ -85,62 +141,65 @@ def _call_gemini(message: str, history: list[dict], system_prompt: str) -> str:
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
     payload = {
-        "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": contents,
         "generationConfig": {
             "response_mime_type": "application/json",
-            "temperature": 0.3
-        }
+            "temperature": 0.3,
+        },
     }
+    if system_prompt:
+        payload["system_instruction"] = {"parts": [{"text": system_prompt}]}
 
-    try:
-        with httpx.Client(timeout=30.0) as client:
-            resp = client.post(url, json=payload)
-            resp.raise_for_status()
-            data = resp.json()
-            candidates = data.get("candidates", [])
-            if candidates:
-                parts = candidates[0].get("content", {}).get("parts", [])
-                if parts:
-                    return parts[0].get("text", "").strip()
-            return json.dumps({"intent": "general_chat", "parameters": {"message": "No response generated."}})
-    except Exception as e:
-        return json.dumps({
-            "intent": "general_chat",
-            "parameters": {"message": f"Gemini error: {str(e)}"}
-        })
+    with httpx.Client(timeout=30.0) as client:
+        resp = client.post(url, json=payload)
+        resp.raise_for_status()
+        data = resp.json()
+        candidates = data.get("candidates", [])
+        if candidates:
+            parts = candidates[0].get("content", {}).get("parts", [])
+            if parts:
+                return _strip_fences(parts[0].get("text", ""))
+    return "{}"
 
 
-def call_llm(message: str, history: list[dict] = None) -> str:
+def call_raw_json(prompt: str, system_prompt: str = "", history: list[dict] = None, timeout: float = 90.0) -> str:
+    """Call active LLM (llama.cpp -> Ollama -> Gemini) and return raw JSON string."""
     history = history or []
     source = get_llm_source()
-    system_prompt = build_system_prompt()
+
+    if source == "llama.cpp":
+        try:
+            return _call_llama_cpp(prompt, history, system_prompt, timeout=timeout)
+        except Exception:
+            if check_ollama_alive():
+                try:
+                    return _call_ollama(prompt, history, system_prompt, timeout=timeout)
+                except Exception:
+                    pass
+            if os.getenv("GEMINI_API_KEY") or GEMINI_API_KEY:
+                return _call_gemini(prompt, history, system_prompt)
+            raise
 
     if source == "ollama":
         try:
-            with httpx.Client(timeout=60.0) as client:
-                payload = {
-                    "model": LLM_MODEL,
-                    "format": "json",
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        *history[-8:],
-                        {"role": "user", "content": message},
-                    ],
-                    "stream": False,
-                }
-                resp = client.post(OLLAMA_URL, json=payload)
-                resp.raise_for_status()
-                return resp.json().get("message", {}).get("content", "").strip()
+            return _call_ollama(prompt, history, system_prompt, timeout=timeout)
         except Exception:
-            # Fall back to Gemini if Ollama fails mid-request
             if os.getenv("GEMINI_API_KEY") or GEMINI_API_KEY:
-                return _call_gemini(message, history, system_prompt)
+                return _call_gemini(prompt, history, system_prompt)
+            raise
 
     if source == "gemini":
-        return _call_gemini(message, history, system_prompt)
+        return _call_gemini(prompt, history, system_prompt)
 
-    return json.dumps({
-        "intent": "general_chat",
-        "parameters": {"message": "AI is offline. Please start Ollama locally or configure GEMINI_API_KEY in .env."}
-    })
+    raise RuntimeError("No AI engine available (start llama-server, Ollama, or set GEMINI_API_KEY).")
+
+
+def call_llm(message: str, history: list[dict] = None) -> str:
+    system_prompt = build_system_prompt()
+    try:
+        return call_raw_json(message, system_prompt=system_prompt, history=history)
+    except Exception as exc:
+        return json.dumps({
+            "intent": "general_chat",
+            "parameters": {"message": f"AI unavailable: {exc}"},
+        })

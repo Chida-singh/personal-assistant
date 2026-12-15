@@ -17,7 +17,11 @@ export default function SettingsPage() {
   }, []);
 
   const statusColor = health.status === "ok" ? "var(--green)" : "var(--red)";
-  const llmColor = health.llm_source === "ollama" ? "var(--green)" : health.llm_source === "gemini" ? "var(--accent)" : "var(--red)";
+  const llmColor = health.llm_source === "llama.cpp" || health.llm_source === "ollama"
+    ? "var(--green)"
+    : health.llm_source === "gemini"
+    ? "var(--accent)"
+    : "var(--red)";
 
   return (
     <div className="page">
@@ -34,11 +38,13 @@ export default function SettingsPage() {
             {health.llm_source}
           </div>
           <div style={{ color: "var(--text-2)", fontSize: 12, marginTop: 3 }}>
-            {health.llm_source === "ollama"
+            {health.llm_source === "llama.cpp"
+              ? "Running locally via llama.cpp (RTX 5060 Ti)"
+              : health.llm_source === "ollama"
               ? "Running locally via Ollama"
               : health.llm_source === "gemini"
               ? "Google Gemini Flash API"
-              : "Offline — start Ollama or set GEMINI_API_KEY"}
+              : "Offline — start llama-server, Ollama, or set GEMINI_API_KEY"}
           </div>
         </div>
 

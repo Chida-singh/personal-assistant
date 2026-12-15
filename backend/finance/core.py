@@ -18,15 +18,14 @@ import uuid
 from pathlib import Path
 
 import pandas as pd
-import requests
 
+from ..core.llm import call_raw_json
 from . import analytics
 from . import categorizer
 from . import charts
 from . import parser as _parser
 from . import repository as _repo
 
-_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 _DATA_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -373,24 +372,16 @@ def generate_ai_insights() -> dict:
         f"By weekday:\n{weekday_lines}\n\n"
         "Return ONLY valid JSON: {\"insights\": [...], \"tip\": \"\", \"alert\": \"\"}"
     )
+    content = ""
     try:
-        resp = requests.post(
-            _OLLAMA_URL,
-            json={"model": os.getenv("LLM_MODEL", "gemma4"),
-                  "messages": [{"role": "user", "content": prompt}],
-                  "stream": False, "format": "json"},
-            timeout=90,
-        )
-        resp.raise_for_status()
-        content = resp.json().get("message", {}).get("content", "{}")
-        content = re.sub(r"```(json)?\n?", "", content).replace("```", "").strip()
+        content = call_raw_json(prompt, timeout=90.0)
         result = json.loads(content)
         return {"insights": result.get("insights", []),
                 "tip": result.get("tip", ""), "alert": result.get("alert", "")}
     except json.JSONDecodeError:
         return {"insights": [content[:500]], "tip": "", "alert": ""}
     except Exception as exc:
-        return {"insights": [], "tip": "", "alert": "", "error": f"Gemma unavailable: {exc}"}
+        return {"insights": [], "tip": "", "alert": "", "error": f"AI unavailable: {exc}"}
 
 
 # ── Re-export analytics / charts so main.py imports from one place ─────────────

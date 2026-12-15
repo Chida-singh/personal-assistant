@@ -1,12 +1,9 @@
 """Categorization — keyword rules and LLM fallback."""
 
 import json
-import os
 import re
 
-import requests
-
-_OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
+from ..core.llm import call_raw_json
 
 # ── category keywords ──
 CATEGORIES: dict[str, list[str]] = {
@@ -143,19 +140,7 @@ def llm_categorize_batch(txns: list[dict]) -> dict:
     )
 
     try:
-        resp = requests.post(
-            _OLLAMA_URL,
-            json={
-                "model": os.getenv("LLM_MODEL", "gemma4"),
-                "messages": [{"role": "user", "content": prompt}],
-                "stream": False,
-                "format": "json",
-            },
-            timeout=120,
-        )
-        resp.raise_for_status()
-        content = resp.json().get("message", {}).get("content", "{}")
-        content = re.sub(r"```(json)?\n?", "", content).replace("```", "").strip()
+        content = call_raw_json(prompt, timeout=120.0)
         return json.loads(content)
     except Exception:
         return {}
