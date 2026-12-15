@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, Link } from "react-router-dom";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -16,10 +16,10 @@ import {
 const NAV_ITEMS = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/chat", icon: MessageSquare, label: "Chat" },
-  { to: "/journal", icon: BookOpen, label: "Journal" },
-  { to: "/finance", icon: BarChart3, label: "Finance" },
   { to: "/todos", icon: CheckSquare, label: "Tasks" },
   { to: "/habits", icon: Flame, label: "Habits" },
+  { to: "/journal", icon: BookOpen, label: "Journal" },
+  { to: "/finance", icon: BarChart3, label: "Finance" },
   { to: "/notes", icon: StickyNote, label: "Notes" },
   { to: "/calendar", icon: Calendar, label: "Calendar" },
   { to: "/vault", icon: Shield, label: "Vault" },
@@ -29,10 +29,14 @@ export default function Sidebar({ isOpen, onClose }) {
   return (
     <aside className={`sidebar${isOpen ? " open" : ""}`}>
       <div className="sidebar-brand" style={{ justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <Link
+          to="/"
+          onClick={onClose}
+          style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}
+        >
           <img src="/logo.png" alt="" style={{ height: 22, width: 22, borderRadius: 4 }} />
           <div className="sidebar-brand-title">Cookie</div>
-        </div>
+        </Link>
         {isOpen && (
           <button
             onClick={onClose}

@@ -1,5 +1,5 @@
 import React, { Component, useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { Menu } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import DashboardPage from "./pages/DashboardPage";
@@ -51,10 +51,9 @@ export default function App() {
     return () => window.removeEventListener("auth:logout", handleLogout);
   }, []);
 
-  // Temporarily disabled JWT login gate
-  // if (!token) {
-  //   return <LoginPage onLoginSuccess={(tok) => setAuthToken(tok)} />;
-  // }
+  if (!token) {
+    return <LoginPage onLoginSuccess={(tok) => setAuthToken(tok)} />;
+  }
 
   return (
     <ErrorBoundary>
@@ -62,10 +61,10 @@ export default function App() {
         <div className="app-layout">
           {/* Mobile Topbar */}
           <header className="mobile-topbar">
-            <div className="mobile-brand">
+            <Link to="/" className="mobile-brand" style={{ textDecoration: "none" }}>
               <img src="/logo.png" alt="" style={{ height: 20, width: 20, borderRadius: 4 }} />
               <div className="mobile-brand-title">Cookie</div>
-            </div>
+            </Link>
             <button
               className="mobile-menu-btn"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
