@@ -42,7 +42,7 @@ export default function CalendarPage() {
   const eventsOnDay = (d) => {
     const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     return events.filter((e) => {
-      const start = e.start?.dateTime || e.start?.date || "";
+      const start = typeof e.start === "string" ? e.start : (e.start?.dateTime || e.start?.date || "");
       return start.startsWith(dateStr);
     });
   };
@@ -56,12 +56,12 @@ export default function CalendarPage() {
 
   const handleEventClick = (e, evt) => {
     e.stopPropagation();
-    let startDT = evt.start?.dateTime || evt.start?.date || "";
-    let endDT = evt.end?.dateTime || evt.end?.date || "";
+    let startDT = typeof evt.start === "string" ? evt.start : (evt.start?.dateTime || evt.start?.date || "");
+    let endDT = typeof evt.end === "string" ? evt.end : (evt.end?.dateTime || evt.end?.date || "");
     let date = startDT.split("T")[0] || startDT;
     let time = startDT.includes("T") ? startDT.split("T")[1].substring(0, 5) : "10:00";
     let endTime = endDT.includes("T") ? endDT.split("T")[1].substring(0, 5) : "11:00";
-    setForm({ id: evt.id, title: evt.summary || "Untitled", date, time, endTime });
+    setForm({ id: evt.id, title: evt.title || evt.summary || "Untitled", date, time, endTime });
     setModalOpen(true);
   };
 
@@ -99,7 +99,7 @@ export default function CalendarPage() {
         <span className="calendar-day-number">{d}</span>
         {dayEvts.map((e, idx) => (
           <div key={idx} className="calendar-event-item" onClick={(ev) => handleEventClick(ev, e)}>
-            {e.summary}
+            {e.title || e.summary}
           </div>
         ))}
       </div>
