@@ -1,106 +1,82 @@
-# Personal Assistant (Microservices Architecture)
+# Personal Assistant
 
-## What This Is
-This is a local AI-powered personal assistant designed to help you manage your tasks, finances, calendar, and secrets entirely locally. It features a modern **React (Vite)** frontend communicating with a high-performance **Go API Gateway**, which routes traffic to a suite of independent **FastAPI (Python)** microservices. It leverages **Ollama** for entirely private, local LLM processing (such as extracting structured data from unstructured bank PDFs and powering conversational interfaces). All structured data is persisted in a unified **PostgreSQL** database.
+A self-hosted, privacy-first personal productivity hub built with **FastAPI + SQLite** and a **React (Vite)** frontend. Designed to run 24/7 on a free-tier cloud VM (1 GB RAM) with a Vercel-hosted frontend, using **Ollama** locally and **Google Gemini Flash** as a cloud fallback.
+
+---
 
 ## Architecture
 
-The system is broken down into the following Dockerized services:
-
-1. **Frontend (`frontend/`)**: React + Vite application running on port `5173`.
-2. **API Gateway (`gateway/`)**: A Go/Gin reverse proxy handling JWT authentication and routing on port `8000`.
-3. **Todo Service (`services/todo-service/`)**: Manages tasks and personal notes.
-4. **Finance Service (`services/finance-service/`)**: Parses bank statements using Ollama, auto-categorizes, and generates spending insights and charts.
-5. **Calendar Service (`services/calendar-service/`)**: Interfaces with Google Calendar OAuth to check, create, and modify events.
-6. **Vault Service (`services/vault-service/`)**: A secure local password and secret manager.
-7. **LLM Worker (`services/llm-worker/`)**: The "Brain" orchestrator that chats with the user, determines intent using Ollama, and fulfills requests by communicating with the other internal microservices.
-8. **PostgreSQL (`personal-assistant-db`)**: The central relational database for all services.
-
-## Features
-- **Local LLM Bank Statement Parsing:** Drag and drop PDFs or CSVs of your bank statements. Ollama processes them locally and categorizes every transaction.
-- **Dynamic Dashboards:** Visualize your spending, cash flow, and top merchants automatically.
-- **Global Assistant Memory (The "Brain"):** Chat naturally with your assistant to add tasks, query your calendar, remember specific details, or just chat.
-- **Calendar Sync:** Connect directly to your real Google Calendar.
-- **100% Private Data:** No financial data ever leaves your machine. Your data is stored in the local Dockerized PostgreSQL instance.
+- **Frontend (`frontend/`)**: React + Vite SPA with client-side in-memory TTL caching, debounced search, and responsive mobile/desktop layout. Deployed on Vercel (`frontend/vercel.json` for SPA routing).
+- **Backend (`backend/`)**: Single unified FastAPI process (`backend/main.py`) backed by **SQLite** via SQLModel (`backend/data/app.db`).
+- **Authentication**: HMAC-SHA256 JWT tokens with PBKDF2 password hashing (`backend/core/auth.py`). All `/api/*` routes (except `/api/health` and `/api/auth/login`) require a valid bearer token.
+- **AI Engine (`backend/core/llm.py`)**: Automatically uses local **Ollama** if reachable, falling back to **Google Gemini Flash** (`GEMINI_API_KEY`) in production.
 
 ---
 
-## Prerequisites
-- **Docker** and **Docker Compose**
-- **Node.js 18+** (for running the frontend locally)
-- **Ollama** installed and running on your host machine.
-- If you want to use Claude Code with a local GGUF model, see [docs/claude-code-ollama-windows.md](docs/claude-code-ollama-windows.md).
-- If you prefer a one-click workflow, use [scripts/setup-claude-code-ollama.cmd](scripts/setup-claude-code-ollama.cmd) or the VS Code task added under `.vscode/tasks.json`.
-- If you want a browser UI for the same local model, use Open WebUI with [docker-compose.open-webui.yml](docker-compose.open-webui.yml).
+## Modules
 
-## Setup Instructions
+| Module | Route | Description |
+|---|---|---|
+| **Dashboard** | `/` | Daily overview: greeting, habits progress, priority/overdue tasks, upcoming events, monthly finance summary, and quick mood check-in |
+| **Chat** | `/chat` | Conversational assistant with intent routing across tasks, calendar, notes, and finance |
+| **Tasks** | `/todos` | Drag-and-drop Kanban board (High, Medium, Low, Done) with due dates, overdue badges, and tag filtering |
+| **Habits** | `/habits` | Monthly habit matrix supporting checkboxes and numeric tracking with daily & monthly completion rates |
+| **Journal** | `/journal` | Daily reflection log with 1–5 mood tracking, tags, and 30-day mood stats |
+| **Finance** | `/finance` | CSV/PDF bank statement parser, rule-based + AI categorization, interactive charts, multi-account support, and spending insights |
+| **Notes** | `/notes` | Quick key-value reference cards with instant search and inline double-click editing |
+| **Calendar** | `/calendar` | Month view synced with Google Calendar OAuth (with automatic local SQLite fallback) |
+| **Vault** | `/vault` | Password and credential manager with search, sorting, and one-click copy |
+| **Settings** | `/settings` | Live backend health, active AI engine status (`ollama` / `gemini` / `offline`), and sign-out |
 
-### 1. Setup Ollama
-The backend relies on Ollama to parse financial data and determine user intents. Ensure Ollama is running on your host machine and you have pulled your preferred model (default is `gemma4`, but you can update `docker-compose.yml` to specify others).
+---
 
-```powershell
-# Open a terminal
-ollama serve
+## Local Development
 
-# If you haven't already pulled a model
-ollama pull gemma4
-```
+### 1. Prerequisites
+- **Python 3.11+**
+- **Node.js 18+**
+- **Ollama** *(optional for local AI; otherwise set `GEMINI_API_KEY`)*
 
-### 2. Configure Environment Variables
-Create a `.env` file in the root directory (you can copy `.env.example`). 
+### 2. Configure Environment
+Copy `.env.example` to `.env` in the project root and fill in your values:
 
 ```env
-# Google Calendar (Optional)
-GOOGLE_CLIENT_ID="your_oauth_client_id.apps.googleusercontent.com"
-GOOGLE_CLIENT_SECRET="your_oauth_client_secret"
-GOOGLE_REDIRECT_URI="http://localhost:5173"
+JWT_SECRET="change_this_to_a_long_random_secret"
+AUTH_USERNAME="admin"
+AUTH_PASSWORD="change_this_password"
+
+# Optional: Gemini Flash fallback when Ollama is not running
+GEMINI_API_KEY=""
+
+# Optional: Google Calendar OAuth
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+GOOGLE_REDIRECT_URI="http://localhost:8000/api/calendar/auth/callback"
 ```
 
-### 2b. Optional: Add a local chat UI
-If you want a simple Claude-like browser interface for your local GGUF model, first create the Ollama model and then start Open WebUI:
+### 3. Install & Run
+```bash
+# Backend dependencies
+python -m venv .venv
+source .venv/bin/activate   # On Windows: .venv\Scripts\activate
+pip install -r backend/requirements.txt
 
-```powershell
-# Create the Ollama model from your GGUF file
-.\scripts\setup-claude-code-ollama.ps1 -GgufPath "D:\Downloads\yuxinlu1-gemma-4-12B-coder-fable5-composer2.5-v1-GGUF.gguf" -ModelName gemma-coder
+# Frontend dependencies
+cd frontend && npm install && cd ..
 
-# Start the browser UI
-docker compose -f docker-compose.open-webui.yml up -d
+# Start both backend (:8000) and frontend (:5173)
+python dev.py
 ```
-
-Then open `http://localhost:3000`.
-
-### 3. Build & Run the Microservices
-We use Docker Compose to orchestrate the PostgreSQL database, the Go API Gateway, and all Python microservices.
-
-```powershell
-# Navigate to the workspace root
-cd D:\Chida\Projects\personal-assistant
-
-# Build and start all containers in detached mode
-docker compose up --build -d
-```
-*The Go API Gateway will be available at `http://localhost:8000`, routing securely to the internal microservices.*
-
-### 4. Install & Run the Frontend
-The frontend is a modern React SPA built with Vite. It is configured to automatically fetch a JWT token from the Gateway and attach it to requests.
-
-```powershell
-# Open a new terminal
-cd frontend
-
-# Install dependencies
-npm install
-
-# Start the dev server
-npm run dev
-```
-*The frontend will be available at `http://localhost:5173`. Open this in your browser to start using the app!*
 
 ---
 
-## Privacy & Security
-- **Database:** All structured data is stored inside a Docker volume (`pgdata`).
-- **OAuth Tokens:** Google OAuth tokens are volume-mounted via `token.json` so you do not lose your session when containers restart.
-- Ensure you do not commit any `.env` or `token.json` files containing actual secrets.
+## Production Deployment
 
-Built a local LLM-powered finance service processing X PDFs and generating Y reports with sub-second retrieval latency."
+- **Backend**: Runs on an Ubuntu `e2-micro` VM (1 GB RAM + 1 GB swap) via `systemd` (`uvicorn backend.main:app --host 127.0.0.1 --port 8000`) behind **Caddy** for automatic HTTPS.
+- **Frontend**: Deployed on **Vercel** with Root Directory set to `frontend` and `VITE_API_BASE_URL` pointing to the HTTPS backend URL.
+
+---
+
+## Security Notes
+- `.env`, `token.json`, `backend/data/*`, and local `*.gguf` model files are excluded via `.gitignore`.
+- Never commit credentials, OAuth tokens, or API keys to version control.
