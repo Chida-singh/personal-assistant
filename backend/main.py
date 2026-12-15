@@ -12,7 +12,7 @@ from .core.auth import ensure_default_user, verify_token
 from .core.database import create_db_and_tables, engine
 from .core.llm import get_llm_source
 from .finance import core as fin_core
-from .routers import auth, calendar, chat, dashboard, finance, habits, journal, notes, todos, vault
+from .routers import auth, backup, calendar, chat, dashboard, finance, habits, journal, notes, todos, vault
 
 
 
@@ -99,6 +99,7 @@ app.include_router(finance.router)
 app.include_router(chat.router)
 app.include_router(journal.router)
 app.include_router(dashboard.router)
+app.include_router(backup.router)
 
 
 

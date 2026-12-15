@@ -252,9 +252,9 @@ Your Phone / Laptop / Any device
 - [ ] Recurring expense detection
 
 ### 3.4 — Backup & Export
-- [ ] `GET /api/export` → returns a zip of all data as JSON
-- [ ] "Download Backup" button in `SettingsPage.jsx`
-- [ ] `POST /api/import` → restore from a backup zip
+- [x] `GET /api/backup/export` → returns a zip of all data as JSON
+- [x] "Download Backup" button in `SettingsPage.jsx`
+- [x] `POST /api/backup/import` → restore/merge from a backup zip
 - [ ] Auto-backup: daily SQLite dump to a configured folder
 
 ### 3.5 — AI Chat Upgrade

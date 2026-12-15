@@ -163,6 +163,17 @@ export async function apiUpload(path, file, extras = {}) {
   return data;
 }
 
+export async function apiDownloadBlob(path) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API}${path}`, { headers });
+  if (res.status === 401) {
+    clearToken();
+    throw new Error("Unauthorized. Please log in again.");
+  }
+  if (!res.ok) throw new Error(await res.text());
+  return res.blob();
+}
+
 export function chartUrl(name, period = "month") {
   const token = getToken();
   if (name === "period") {
