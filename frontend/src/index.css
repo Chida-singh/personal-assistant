@@ -863,6 +863,151 @@ input[type="time"].input { min-width: 0; }
 .notes-add-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .notes-add-row .input, .notes-add-row .btn { width: 100%; }
 
+/* ── Microsoft Sticky Notes Board ── */
+.sticky-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  width: 100%;
+}
+.sticky-note {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 130px;
+  overflow: hidden;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+@media (max-width: 767px) {
+  .sticky-note {
+    width: 100% !important;
+    height: auto !important;
+    left: auto !important;
+    top: auto !important;
+  }
+}
+.sticky-note:hover {
+  border-color: var(--border-active);
+}
+.sticky-note-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.sticky-note-header:active { cursor: grabbing; }
+.sticky-note-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sticky-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.sticky-icon-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-2);
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition);
+}
+.sticky-icon-btn:hover { color: var(--text-0); background: var(--bg-3); }
+.sticky-icon-btn.active { color: var(--amber); }
+.sticky-icon-btn.danger:hover { color: var(--red); }
+
+.sticky-color-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+}
+.sticky-color-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.sticky-color-dot.active { border-color: #fff; transform: scale(1.1); }
+
+.sticky-note-body {
+  flex: 1;
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+}
+.sticky-note-text {
+  font-size: 14px;
+  color: var(--text-0);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  width: 100%;
+  cursor: text;
+}
+.sticky-note-textarea {
+  width: 100%;
+  height: 100%;
+  min-height: 80px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-0);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: none;
+}
+.sticky-resize-handle {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 10px;
+  height: 10px;
+  cursor: nwse-resize;
+  border-right: 2px solid var(--text-2);
+  border-bottom: 2px solid var(--text-2);
+  opacity: .4;
+}
+.sticky-note:hover .sticky-resize-handle { opacity: .85; }
+.hide-mobile { display: none; }
+
+@media (min-width: 768px) {
+  .hide-mobile { display: inline-flex; }
+  .sticky-board {
+    display: block;
+    position: relative;
+  }
+  .sticky-note {
+    position: absolute;
+  }
+}
+
 /* ── Calendar ── */
 .calendar-header {
   display: flex;
