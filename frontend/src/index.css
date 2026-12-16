@@ -863,12 +863,10 @@ input[type="time"].input { min-width: 0; }
 .notes-add-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .notes-add-row .input, .notes-add-row .btn { width: 100%; }
 
-/* ── Microsoft Sticky Notes Grid (non-overlapping, drag-to-reorder, resize) ── */
+/* ── Microsoft Sticky Notes (non-overlapping, corner-resizable) ── */
 .sticky-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-auto-rows: minmax(150px, auto);
-  grid-auto-flow: dense;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   width: 100%;
 }
@@ -878,24 +876,37 @@ input[type="time"].input { min-width: 0; }
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  min-height: 150px;
+  position: relative;
+  min-height: 140px;
   overflow: hidden;
-  transition: border-color var(--transition), transform var(--transition);
+  transition: border-color var(--transition);
+}
+@media (max-width: 767px) {
+  .sticky-card {
+    width: 100% !important;
+    height: auto !important;
+  }
 }
 .sticky-card:hover { border-color: var(--border-active); }
-.sticky-card.drag-over {
-  border-color: var(--accent);
-  background: rgba(59,130,246,.05);
+.sticky-resize-handle {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 10px;
+  height: 10px;
+  cursor: nwse-resize;
+  border-right: 2px solid var(--text-2);
+  border-bottom: 2px solid var(--text-2);
+  opacity: .45;
 }
+.sticky-card:hover .sticky-resize-handle { opacity: .9; }
 
 @media (min-width: 768px) {
   .sticky-grid {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    grid-auto-rows: 185px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
   }
-  .sticky-card.size-2x1 { grid-column: span 2; }
-  .sticky-card.size-1x2 { grid-row: span 2; }
-  .sticky-card.size-2x2 { grid-column: span 2; grid-row: span 2; }
 }
 .sticky-note-header {
   display: flex;
