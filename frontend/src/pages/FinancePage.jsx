@@ -218,29 +218,21 @@ export default function FinancePage() {
     } catch (err) { setStatus({ type: "error", text: err.message }); }
   };
 
-  // ── Tab button style ──
-  const tabStyle = (t) => ({
-    padding: "8px 18px", border: "none", background: "transparent", cursor: "pointer",
-    color: tab === t ? "var(--text-0)" : "var(--text-2)", fontWeight: tab === t ? 600 : 400,
-    fontSize: 13, borderBottom: tab === t ? "2px solid var(--accent)" : "2px solid transparent",
-    transition: "all .15s",
-  });
-
   return (
     <div className="page">
       {/* Header */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
+      <div className="page-header">
         <div>
           <h1 className="page-title">Finance</h1>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
             <span className="page-subtitle" style={{ marginBottom: 0 }}>Account:</span>
-            <select className="input" style={{ width: 140, padding: "4px 8px", fontSize: 13 }} value={activeAccount} onChange={e => setActiveAccount(e.target.value)}>
+            <select className="input" value={activeAccount} onChange={e => setActiveAccount(e.target.value)}>
               <option value="All">All Accounts</option>
               {accounts.map(a => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="page-header-actions">
           <label className="btn btn-outline" style={{ cursor: "pointer" }}>
             <Upload size={14} /> {uploading ? "Parsing…" : "Upload"}
             <input type="file" accept=".csv,.pdf,.txt" style={{ display: "none" }} onChange={handleFileSelect} disabled={uploading} />
@@ -253,9 +245,9 @@ export default function FinancePage() {
       {status && <div className={`status-msg ${status.type}`} style={{ marginBottom: 14 }}>{status.text}</div>}
 
       {/* Tabs */}
-      <div style={{ display: "flex", alignItems: "center", gap: 2, marginBottom: 24, borderBottom: "1px solid var(--border)" }}>
+      <div className="finance-tabs">
         {["overview", "report", "transactions"].map(t => (
-          <button key={t} onClick={() => setTab(t)} style={tabStyle(t)}>
+          <button key={t} onClick={() => setTab(t)} className={`finance-tab${tab === t ? " active" : ""}`}>
             {t.charAt(0).toUpperCase() + t.slice(1)}
             {t === "transactions" && ambiguous.length > 0 && (
               <span style={{ marginLeft: 6, background: "var(--red)", color: "#fff", padding: "1px 6px", borderRadius: 8, fontSize: 10 }}>{ambiguous.length}</span>
@@ -263,8 +255,8 @@ export default function FinancePage() {
           </button>
         ))}
         {!empty && (
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-            <select className="input" style={{ width: 120, padding: "5px 10px" }} value={period} onChange={e => setPeriod(e.target.value)}>
+          <div className="finance-tab-controls">
+            <select className="input" style={{ width: 120 }} value={period} onChange={e => setPeriod(e.target.value)}>
               <option value="month">Monthly</option>
               <option value="week">Weekly</option>
               <option value="quarter">Quarterly</option>
@@ -339,7 +331,7 @@ export default function FinancePage() {
             </div>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
+          <div className="finance-grid-2">
             {chartData.category?.length > 0 && (
               <div className="card" style={{ padding: 20 }}>
                 <div style={{ fontWeight: 600, marginBottom: 14, fontSize: 13 }}>By Category</div>
@@ -402,7 +394,7 @@ export default function FinancePage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               {/* Summary banner */}
               <div className="card" style={{ padding: 24 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, textAlign: "center" }}>
+                <div className="finance-report-summary">
                   {[
                     { label: "Total Spent", value: fmt(report.total_spent), color: "var(--red)", sub: `${report.txn_count} transactions` },
                     { label: "Total Credited", value: fmt(report.total_credited), color: "var(--green)" },
@@ -410,14 +402,14 @@ export default function FinancePage() {
                   ].map(s => (
                     <div key={s.label}>
                       <div style={{ fontSize: 11, color: "var(--text-2)", textTransform: "uppercase", letterSpacing: ".04em" }}>{s.label}</div>
-                      <div style={{ fontSize: 28, fontWeight: 700, color: s.color }}>{s.value}</div>
+                      <div className="finance-report-value" style={{ color: s.color }}>{s.value}</div>
                       {s.sub && <div style={{ fontSize: 12, color: "var(--text-2)" }}>{s.sub}</div>}
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div className="finance-grid-2">
                 {/* Category breakdown */}
                 <div className="card" style={{ padding: 20 }}>
                   <div style={{ fontWeight: 600, marginBottom: 16, fontSize: 13 }}>Where Your Money Goes</div>
@@ -452,7 +444,7 @@ export default function FinancePage() {
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div className="finance-grid-2">
                 {/* Top Merchants */}
                 <div className="card" style={{ padding: 20 }}>
                   <div style={{ fontWeight: 600, marginBottom: 14, fontSize: 13 }}>Top Merchants</div>
@@ -502,25 +494,29 @@ export default function FinancePage() {
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {ambiguous.map(txn => (
-                  <div key={txn.id} style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg-0)", padding: "10px 12px", borderRadius: 8, border: "1px solid var(--border)" }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{txn.payee_display || "Unknown"}</div>
-                      <div style={{ fontSize: 11, color: "var(--text-2)" }}>{txn.Date} · {txn.Description}</div>
+                  <div key={txn.id} className="finance-ambiguous-row">
+                    <div className="finance-ambiguous-head">
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{txn.payee_display || "Unknown"}</div>
+                        <div style={{ fontSize: 11, color: "var(--text-2)", overflowWrap: "anywhere" }}>{txn.Date} · {txn.Description}</div>
+                      </div>
+                      <div className="finance-ambiguous-amount" style={{ color: txn.Debit > 0 ? "var(--red)" : "var(--green)" }}>
+                        {txn.Debit > 0 ? `−${fmt(txn.Debit)}` : `+${fmt(txn.Credit)}`}
+                      </div>
                     </div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: txn.Debit > 0 ? "var(--red)" : "var(--green)", width: 80, textAlign: "right" }}>
-                      {txn.Debit > 0 ? `−${fmt(txn.Debit)}` : `+${fmt(txn.Credit)}`}
+                    <div className="finance-ambiguous-controls">
+                      <select className="input"
+                        value={confirmForms[txn.id]?.category || "Other"}
+                        onChange={e => setConfirmForms(prev => ({ ...prev, [txn.id]: { ...prev[txn.id], category: e.target.value } }))}>
+                        {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+                      </select>
+                      <input className="input" placeholder="Note"
+                        value={confirmForms[txn.id]?.note || ""}
+                        onChange={e => setConfirmForms(prev => ({ ...prev, [txn.id]: { ...prev[txn.id], note: e.target.value } }))} />
+                      <button className="btn btn-primary" onClick={() => confirmAmbiguous(txn)}>
+                        <CheckCircle2 size={13} /> Save
+                      </button>
                     </div>
-                    <select className="input" style={{ width: 140, padding: "5px 8px", fontSize: 12 }}
-                      value={confirmForms[txn.id]?.category || "Other"}
-                      onChange={e => setConfirmForms(prev => ({ ...prev, [txn.id]: { ...prev[txn.id], category: e.target.value } }))}>
-                      {CATEGORIES.map(c => <option key={c}>{c}</option>)}
-                    </select>
-                    <input className="input" placeholder="Note" style={{ width: 140, padding: "5px 8px", fontSize: 12 }}
-                      value={confirmForms[txn.id]?.note || ""}
-                      onChange={e => setConfirmForms(prev => ({ ...prev, [txn.id]: { ...prev[txn.id], note: e.target.value } }))} />
-                    <button className="btn btn-primary" style={{ padding: "5px 10px", fontSize: 12 }} onClick={() => confirmAmbiguous(txn)}>
-                      <CheckCircle2 size={13} /> Save
-                    </button>
                   </div>
                 ))}
               </div>
@@ -528,14 +524,13 @@ export default function FinancePage() {
           )}
 
           {/* Filters */}
-          <div style={{ display: "flex", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
-            <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
-              <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-2)", pointerEvents: "none" }} />
+          <div className="finance-filter-row">
+            <div className="finance-search-wrap">
+              <Search size={14} />
               <input className="input" placeholder="Search descriptions…" value={txnFilter}
-                onChange={e => setTxnFilter(e.target.value)}
-                style={{ paddingLeft: 32 }} />
+                onChange={e => setTxnFilter(e.target.value)} />
             </div>
-            <select className="input" style={{ width: 170 }} value={txnCategory} onChange={e => { setTxnCategory(e.target.value); setTxnPage(1); }}>
+            <select className="input" value={txnCategory} onChange={e => { setTxnCategory(e.target.value); setTxnPage(1); }}>
               <option value="">All Categories</option>
               {CATEGORIES.map(c => <option key={c}>{c}</option>)}
             </select>
@@ -547,13 +542,13 @@ export default function FinancePage() {
           </div>
 
           {/* Table */}
-          <div className="card" style={{ padding: 0, overflow: "auto" }}>
+          <div className="card table-scroll">
             {txnLoading ? (
               <div style={{ padding: 40, textAlign: "center", color: "var(--text-2)", fontSize: 13 }}>Loading…</div>
             ) : transactions.length === 0 ? (
               <div style={{ padding: 40, textAlign: "center", color: "var(--text-2)", fontSize: 13 }}>No transactions found.</div>
             ) : (
-              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 800 }}>
+              <table className="finance-table">
                 <thead>
                   <tr style={{ background: "var(--bg-2)", borderBottom: "1px solid var(--border)" }}>
                     {["Date", "Description", "Category", "Note", "Debit", "Credit", "Balance", "Account"].map(h => {
@@ -580,11 +575,11 @@ export default function FinancePage() {
                     <tr key={txn.id || i} style={{ borderBottom: "1px solid var(--border)", transition: "background .1s" }}
                       onMouseEnter={e => e.currentTarget.style.background = "var(--bg-2)"}
                       onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                      <td style={{ padding: "8px 14px", fontSize: 12, color: "var(--text-2)", whiteSpace: "nowrap" }}>{txn.Date?.slice(0, 10)}</td>
-                      <td style={{ padding: "8px 14px", fontSize: 12, maxWidth: 240 }}>
+                      <td data-label="Date" className="cell-date" style={{ padding: "8px 14px", fontSize: 12, color: "var(--text-2)", whiteSpace: "nowrap" }}>{txn.Date?.slice(0, 10)}</td>
+                      <td data-label="Description" className="cell-desc" style={{ padding: "8px 14px", fontSize: 12, maxWidth: 240 }}>
                         <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={txn.Description}>{txn.Description}</span>
                       </td>
-                      <td style={{ padding: "8px 14px" }}>
+                      <td data-label="Category" style={{ padding: "8px 14px" }}>
                         {editingCat === txn.id ? (
                           <select autoFocus className="input" style={{ padding: "3px 6px", fontSize: 11, width: 140 }}
                             defaultValue={txn.Category} onChange={e => updateCategory(txn, e.target.value)} onBlur={() => setEditingCat(null)}>
@@ -598,7 +593,7 @@ export default function FinancePage() {
                           }}>{txn.Category || "Other"}</span>
                         )}
                       </td>
-                      <td style={{ padding: "8px 10px", maxWidth: 160 }}>
+                      <td data-label="Note" style={{ padding: "8px 10px", maxWidth: 160 }}>
                         {editingNote === txn.id ? (
                           <input autoFocus className="input" style={{ padding: "3px 6px", fontSize: 11, width: 130 }}
                             value={noteValue} onChange={e => setNoteValue(e.target.value)}
@@ -611,16 +606,16 @@ export default function FinancePage() {
                           }}>{txn.note || "—"}</span>
                         )}
                       </td>
-                      <td style={{ padding: "8px 14px", fontSize: 12, textAlign: "right", fontWeight: txn.Debit > 0 ? 600 : 400, color: txn.Debit > 0 ? "var(--red)" : "var(--text-2)" }}>
+                      <td data-label="Debit" className="cell-amount" style={{ padding: "8px 14px", fontSize: 12, textAlign: "right", fontWeight: txn.Debit > 0 ? 600 : 400, color: txn.Debit > 0 ? "var(--red)" : "var(--text-2)" }}>
                         {txn.Debit > 0 ? `−₹${txn.Debit.toLocaleString("en-IN")}` : ""}
                       </td>
-                      <td style={{ padding: "8px 14px", fontSize: 12, textAlign: "right", fontWeight: txn.Credit > 0 ? 600 : 400, color: txn.Credit > 0 ? "var(--green)" : "var(--text-2)" }}>
+                      <td data-label="Credit" style={{ padding: "8px 14px", fontSize: 12, textAlign: "right", fontWeight: txn.Credit > 0 ? 600 : 400, color: txn.Credit > 0 ? "var(--green)" : "var(--text-2)" }}>
                         {txn.Credit > 0 ? `+₹${txn.Credit.toLocaleString("en-IN")}` : ""}
                       </td>
-                      <td style={{ padding: "8px 14px", fontSize: 12, textAlign: "right", color: "var(--text-1)" }}>
+                      <td data-label="Balance" className="cell-balance" style={{ padding: "8px 14px", fontSize: 12, textAlign: "right", color: "var(--text-1)" }}>
                         {txn.Balance > 0 ? `₹${txn.Balance.toLocaleString("en-IN")}` : ""}
                       </td>
-                      <td style={{ padding: "8px 14px", fontSize: 11, color: "var(--text-2)" }}>{txn.Account || "Main"}</td>
+                      <td data-label="Account" className="cell-account" style={{ padding: "8px 14px", fontSize: 11, color: "var(--text-2)" }}>{txn.Account || "Main"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -657,7 +652,7 @@ export default function FinancePage() {
               {CATEGORIES.map(c => <option key={c}>{c}</option>)}
             </select>
             <input className="input" list="account-list" value={manualForm.account} onChange={e => setManualForm(f => ({ ...f, account: e.target.value }))} placeholder="Account" style={{ marginBottom: 16 }} />
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => setShowManual(false)}>Cancel</button>
               <button className="btn btn-primary" onClick={addManual}>Add</button>
             </div>
@@ -668,7 +663,7 @@ export default function FinancePage() {
       {/* Upload Account Modal */}
       {showUploadModal && (
         <div className="modal-overlay">
-          <div className="modal-content fade-in" style={{ width: 380 }}>
+          <div className="modal-content fade-in">
             <h3>Select Account</h3>
             <p style={{ fontSize: 13, color: "var(--text-2)", marginBottom: 16 }}>
               Which account is this statement for?
@@ -677,7 +672,7 @@ export default function FinancePage() {
             <datalist id="account-list">
               {accounts.map(a => <option key={a} value={a} />)}
             </datalist>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => { setShowUploadModal(false); setUploadFile(null); }}>Cancel</button>
               <button className="btn btn-primary" onClick={handleUploadConfirm}>Upload</button>
             </div>

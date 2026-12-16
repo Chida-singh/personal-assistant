@@ -26,22 +26,8 @@ export default function LoginPage({ onLoginSuccess }) {
   }
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      background: "var(--bg-0)",
-      padding: 20,
-    }}>
-      <div style={{
-        width: "100%",
-        maxWidth: 380,
-        background: "var(--bg-1)",
-        border: "1px solid var(--border)",
-        borderRadius: 12,
-        padding: "32px 28px",
-      }}>
+    <div className="login-wrap">
+      <div className="login-card">
         <div style={{ textAlign: "center", marginBottom: 28 }}>
           <img
             src="/logo.png"

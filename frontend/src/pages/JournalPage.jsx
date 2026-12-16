@@ -102,8 +102,8 @@ export default function JournalPage() {
       </div>
 
       {/* Editor Card */}
-      <div className="card" style={{ padding: 24, marginBottom: 28 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
+      <div className="card" style={{ marginBottom: 20 }}>
+        <div className="journal-editor-head">
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <input
               type="date"
@@ -120,7 +120,7 @@ export default function JournalPage() {
           </div>
 
           {/* Mood Selector without emojis */}
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="journal-mood-row">
             <span style={{ fontSize: 12, color: "var(--text-2)", marginRight: 4 }}>Mood:</span>
             {MOODS.map((m) => (
               <button
@@ -152,16 +152,15 @@ export default function JournalPage() {
           style={{ width: "100%", marginBottom: 14, minHeight: 120, lineHeight: 1.6 }}
         />
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between", flexWrap: "wrap" }}>
+        <div className="journal-bottom-row">
           <input
             className="input"
             placeholder="Tags (comma-separated, e.g. workout, reading, travel)"
             value={tagsInput}
             onChange={(e) => setTagsInput(e.target.value)}
-            style={{ maxWidth: 360, flex: 1, minWidth: 200 }}
           />
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="journal-save-row">
             {savedStatus && (
               <span style={{ fontSize: 12, color: "var(--green)" }}>{savedStatus}</span>
             )}
@@ -174,7 +173,7 @@ export default function JournalPage() {
 
       {/* Stats summary banner */}
       {stats && stats.total_entries > 0 && (
-        <div style={{ display: "flex", gap: 12, marginBottom: 24, alignItems: "center", flexWrap: "wrap" }}>
+        <div className="journal-stats-row">
           <span style={{ fontSize: 12, color: "var(--text-2)", textTransform: "uppercase", letterSpacing: ".04em" }}>
             Last 30 Days:
           </span>

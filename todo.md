@@ -255,6 +255,10 @@ Your Phone / Laptop / Any device
 - [x] `GET /api/backup/export` → returns a zip of all data as JSON
 - [x] "Download Backup" button in `SettingsPage.jsx`
 - [x] `POST /api/backup/import` → restore/merge from a backup zip
+- [x] **Sync Workflow (Local → Online):**
+  1. Run `models/run-qwen35-35b.bat` (or `run-gemma4-26b.bat`) + `python dev.py` locally to parse/categorize bank statements on RTX 5060 Ti.
+  2. Go to local **Settings → Download Backup (.zip)**.
+  3. Open Vercel **Settings → Import Backup** (with **Merge** selected) to sync new data to the GCP VM without overwriting mobile edits.
 - [ ] Auto-backup: daily SQLite dump to a configured folder
 
 ### 3.5 — AI Chat Upgrade
@@ -271,7 +275,7 @@ Your Phone / Laptop / Any device
 | Module | Backend | Frontend | Status |
 |---|---|---|---|
 | Dashboard | ✅ | ✅ | Working — Home overview with widgets |
-| Chat / AI | ✅ | ✅ | Working — Ollama + Gemini Flash fallback |
+| Chat / AI | ✅ | ✅ | Working — llama.cpp + Ollama + Gemini Flash fallback |
 | Journal | ✅ | ✅ | Working — Reflections, mood tracking & stats |
 | Finance | ✅ | ✅ | Working — CSV/PDF parsing & analytics |
 | Todos | ✅ | ✅ | Working — Kanban with due dates & tags |
@@ -283,4 +287,4 @@ Your Phone / Laptop / Any device
 
 ---
 
-*Last updated: 2026-12-08*
+*Last updated: 2026-12-16*

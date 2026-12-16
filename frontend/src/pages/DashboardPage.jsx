@@ -129,21 +129,17 @@ export default function DashboardPage() {
   return (
     <div className="page">
       {/* Top Greeting Bar */}
-      <div style={{ marginBottom: 24 }}>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <div>
-            <h1 className="page-title" style={{ fontSize: 24, marginBottom: 4 }}>
-              {greeting}, Chida
-            </h1>
-            <p className="page-subtitle" style={{ marginBottom: 0 }}>
-              {formatted_date}
-            </p>
-          </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <Link to="/chat" className="btn btn-outline" style={{ textDecoration: "none" }}>
-              Ask Assistant
-            </Link>
-          </div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">{greeting}, Chida</h1>
+          <p className="page-subtitle" style={{ marginBottom: 0 }}>
+            {formatted_date}
+          </p>
+        </div>
+        <div className="page-header-actions">
+          <Link to="/chat" className="btn btn-outline">
+            Ask Assistant
+          </Link>
         </div>
       </div>
 
@@ -151,11 +147,11 @@ export default function DashboardPage() {
       <div className="dashboard-grid">
         {/* 1. Habits Widget */}
         <div className="card" style={{ padding: 18, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 12, textTransform: "uppercase", letterSpacing: ".03em", color: "var(--text-1)" }}>
+          <div className="widget-header">
+            <div className="widget-title">
               <Flame size={14} color="var(--amber)" /> Habits Today
             </div>
-            <Link to="/habits" style={{ color: "var(--text-2)", display: "flex", alignItems: "center", gap: 4, fontSize: 12, textDecoration: "none" }}>
+            <Link to="/habits" className="widget-link">
               {habits.completed}/{habits.total} <ArrowRight size={12} />
             </Link>
           </div>
@@ -172,21 +168,14 @@ export default function DashboardPage() {
             />
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+          <div className="widget-list">
             {habits.items.length > 0 ? (
               habits.items.slice(0, 5).map((h) => (
                 <div
                   key={h.id}
                   onClick={() => toggleHabit(h.id, h.completed)}
+                  className="widget-row clickable"
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    padding: "8px 10px",
-                    borderRadius: 6,
-                    background: "var(--bg-0)",
-                    border: "1px solid var(--border)",
-                    cursor: "pointer",
                     transition: "all .15s",
                   }}
                 >
@@ -228,11 +217,11 @@ export default function DashboardPage() {
 
         {/* 2. Tasks / Todos Widget */}
         <div className="card" style={{ padding: 18, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 12, textTransform: "uppercase", letterSpacing: ".03em", color: "var(--text-1)" }}>
+          <div className="widget-header">
+            <div className="widget-title">
               <CheckSquare size={14} color="var(--accent)" /> Priority Tasks
             </div>
-            <Link to="/todos" style={{ color: "var(--text-2)", display: "flex", alignItems: "center", gap: 4, fontSize: 12, textDecoration: "none" }}>
+            <Link to="/todos" className="widget-link">
               {todos.total_pending} pending <ArrowRight size={12} />
             </Link>
           </div>
@@ -243,7 +232,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+          <div className="widget-list">
             {todos.items.length > 0 ? (
               todos.items.slice(0, 5).map((t, idx) => {
                 const isOverdue = t.due_date && t.due_date < date;
@@ -296,16 +285,16 @@ export default function DashboardPage() {
 
         {/* 3. Upcoming Schedule Widget */}
         <div className="card" style={{ padding: 18, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 12, textTransform: "uppercase", letterSpacing: ".03em", color: "var(--text-1)" }}>
+          <div className="widget-header">
+            <div className="widget-title">
               <CalIcon size={14} color="var(--purple)" /> Upcoming Schedule
             </div>
-            <Link to="/calendar" style={{ color: "var(--text-2)", display: "flex", alignItems: "center", gap: 4, fontSize: 12, textDecoration: "none" }}>
+            <Link to="/calendar" className="widget-link">
               Calendar <ArrowRight size={12} />
             </Link>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+          <div className="widget-list">
             {events.length > 0 ? (
               events.map((evt) => (
                 <div
@@ -336,11 +325,11 @@ export default function DashboardPage() {
 
         {/* 4. Financial Pulse Widget */}
         <div className="card" style={{ padding: 18, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 12, textTransform: "uppercase", letterSpacing: ".03em", color: "var(--text-1)" }}>
+          <div className="widget-header">
+            <div className="widget-title">
               <BarChart3 size={14} color="var(--green)" /> Monthly Finances
             </div>
-            <Link to="/finance" style={{ color: "var(--text-2)", display: "flex", alignItems: "center", gap: 4, fontSize: 12, textDecoration: "none" }}>
+            <Link to="/finance" className="widget-link">
               Analytics <ArrowRight size={12} />
             </Link>
           </div>
@@ -369,17 +358,17 @@ export default function DashboardPage() {
         </div>
 
         {/* 5. Daily Check-in & Mood Widget (No emojis) */}
-        <div className="card" style={{ padding: 18, gridColumn: "1 / -1" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 12, textTransform: "uppercase", letterSpacing: ".03em", color: "var(--text-1)" }}>
+        <div className="card" style={{ gridColumn: "1 / -1" }}>
+          <div className="widget-header">
+            <div className="widget-title">
               <BookOpen size={14} color="var(--accent)" /> Daily Reflection & Mood
             </div>
-            <Link to="/journal" style={{ color: "var(--text-2)", display: "flex", alignItems: "center", gap: 4, fontSize: 12, textDecoration: "none" }}>
+            <Link to="/journal" className="widget-link">
               Journal <ArrowRight size={12} />
             </Link>
           </div>
 
-          <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap", alignItems: "center" }}>
+          <div className="widget-mood-row">
             <span style={{ fontSize: 12, color: "var(--text-2)", marginRight: 4 }}>How was today?</span>
             {MOODS.map((m) => (
               <button
@@ -399,16 +388,16 @@ export default function DashboardPage() {
             )}
           </div>
 
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div className="widget-journal-row">
             <textarea
               className="input"
               rows={2}
               placeholder="Jot down a quick thought, highlight, or observation from today…"
               value={journalText}
               onChange={(e) => setJournalText(e.target.value)}
-              style={{ flex: 1, minHeight: 56, minWidth: 200 }}
+              style={{ flex: 1, minHeight: 64 }}
             />
-            <button className="btn btn-primary" onClick={saveJournal} style={{ alignSelf: "flex-end" }}>
+            <button className="btn btn-primary" onClick={saveJournal}>
               Save
             </button>
           </div>

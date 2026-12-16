@@ -122,26 +122,26 @@ export default function HabitsPage() {
   }
 
   return (
-    <div className="page" style={{ padding: "24px 20px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+    <div className="page">
+      <div className="habits-header">
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
           <button onClick={prevMonth} className="calendar-nav-btn"><ChevronLeft size={16} /></button>
-          <h1 className="page-title" style={{ margin: 0, minWidth: 240, textAlign: "center" }}>
+          <h1 className="page-title habits-month">
             {MONTHS[month - 1]} {year}
           </h1>
           <button onClick={nextMonth} className="calendar-nav-btn"><ChevronRight size={16} /></button>
         </div>
-        <button onClick={() => setAdding(true)} className="btn btn-primary" style={{ marginLeft: "auto" }}>
+        <button onClick={() => setAdding(true)} className="btn btn-primary">
           <Plus size={14} /> Add Habit
         </button>
       </div>
 
       {adding && (
-        <div style={{ display: "flex", gap: 8, marginBottom: 16, alignItems: "center" }}>
+        <div className="habits-add-form">
           <input autoFocus className="input" value={newName} onChange={e => setNewName(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter") addHabit(); if (e.key === "Escape") setAdding(false); }}
-            placeholder="Habit name…" style={{ maxWidth: 220 }} />
-          <select className="input" value={newType} onChange={e => setNewType(e.target.value)} style={{ width: 150 }}>
+            placeholder="Habit name…" />
+          <select className="input" value={newType} onChange={e => setNewType(e.target.value)}>
             <option value="checkbox">Checkbox</option>
             <option value="number">Number</option>
           </select>
@@ -150,8 +150,8 @@ export default function HabitsPage() {
         </div>
       )}
 
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
+      <div className="habits-table-wrap">
+        <table className="habits-table">
           <thead>
             <tr>
               <th style={thS}>Date</th>

@@ -74,19 +74,18 @@ export default function NotesPage() {
 
   return (
     <div className="page">
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
+      <div className="page-header">
         <div>
           <h1 className="page-title">Notes</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Quick reference — double-click any note to edit</p>
+          <p className="page-subtitle">Quick reference — double-click any note to edit</p>
         </div>
-        <div style={{ position: "relative" }}>
-          <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-2)", pointerEvents: "none" }} />
+        <div className="finance-search-wrap page-header-input">
+          <Search size={14} />
           <input
             className="input"
             placeholder="Search notes…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ paddingLeft: 30, width: 200 }}
           />
         </div>
       </div>
@@ -98,7 +97,6 @@ export default function NotesPage() {
           value={key}
           onChange={(e) => setKey(e.target.value)}
           onKeyDown={handleKey}
-          style={{ maxWidth: 220 }}
         />
         <input
           className="input"

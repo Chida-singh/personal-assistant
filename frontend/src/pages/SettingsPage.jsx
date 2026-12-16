@@ -82,7 +82,7 @@ export default function SettingsPage() {
       <h1 className="page-title">Settings</h1>
       <p className="page-subtitle">System status, backup & sync</p>
 
-      <div style={{ display: "grid", gap: 16, maxWidth: 560 }}>
+      <div className="settings-grid">
         {/* System Status Card */}
         <div className="card" style={{ padding: 24 }}>
           <div style={{ marginBottom: 20 }}>
@@ -142,7 +142,7 @@ export default function SettingsPage() {
             Export all data (transactions, tasks, habits, notes, journal, vault, events) as a ZIP, or import to sync between local and online.
           </p>
 
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
+          <div className="form-row" style={{ marginBottom: 14 }}>
             <button className="btn btn-primary" onClick={handleExport} disabled={busy}>
               <Download size={14} /> Download Backup (.zip)
             </button>
@@ -156,7 +156,7 @@ export default function SettingsPage() {
               className="input"
               value={importMode}
               onChange={(e) => setImportMode(e.target.value)}
-              style={{ width: "auto", padding: "6px 10px", fontSize: 12 }}
+              style={{ padding: "10px 12px", fontSize: 13 }}
               title="Import mode"
             >
               <option value="merge">Merge (keep existing)</option>

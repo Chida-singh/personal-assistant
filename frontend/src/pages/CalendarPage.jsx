@@ -110,7 +110,7 @@ export default function CalendarPage() {
     <div className="page" style={{ display: "flex", flexDirection: "column" }}>
       <div>
         <h1 className="page-title">Calendar</h1>
-        <p className="page-subtitle">Click a day to add an event</p>
+        <p className="page-subtitle">Tap a day to add an event</p>
       </div>
 
       <div className="calendar-header">
@@ -144,9 +144,8 @@ export default function CalendarPage() {
               <input className="input" type="time" value={form.time} onChange={e => setForm({...form, time: e.target.value})} />
               <input className="input" type="time" value={form.endTime} onChange={e => setForm({...form, endTime: e.target.value})} />
             </div>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <div className="modal-actions">
               {form.id && <button className="btn" style={{ background: "rgba(239,68,68,.1)", color: "var(--red)", border: "1px solid rgba(239,68,68,.2)" }} onClick={deleteEvent}>Delete</button>}
-              <div style={{ flex: 1 }} />
               <button className="btn btn-ghost" onClick={() => setModalOpen(false)}>Cancel</button>
               <button className="btn btn-primary" onClick={saveEvent}>Save</button>
             </div>

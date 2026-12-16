@@ -107,19 +107,19 @@ export default function TodoPage() {
 
   return (
     <div className="page" style={{ display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
+      <div className="page-header">
         <div>
           <h1 className="page-title">Tasks</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Organize and prioritize your deliverables</p>
+          <p className="page-subtitle">Organize and prioritize your deliverables</p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="page-header-actions">
           <button className="btn btn-ghost" onClick={clearDone} style={{ fontSize: 12 }}>Clear done</button>
           <button className="btn btn-ghost" onClick={clearAll} style={{ fontSize: 12 }}>Delete all</button>
         </div>
       </div>
 
       {/* Creation row with due date and tags */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20, flexShrink: 0 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16, flexShrink: 0 }}>
         <div className="todo-add-row" style={{ marginBottom: 0 }}>
           <input
             className="input"
@@ -128,7 +128,7 @@ export default function TodoPage() {
             onChange={(e) => setTask(e.target.value)}
             onKeyDown={handleKey}
           />
-          <select className="input" value={priority} onChange={(e) => setPriority(e.target.value)} style={{ width: 110 }}>
+          <select className="input" value={priority} onChange={(e) => setPriority(e.target.value)}>
             <option value="high">High</option>
             <option value="medium">Medium</option>
             <option value="low">Low</option>
@@ -139,7 +139,6 @@ export default function TodoPage() {
             title="Due date (optional)"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            style={{ width: 140 }}
           />
           <input
             className="input"
@@ -147,7 +146,6 @@ export default function TodoPage() {
             value={tags}
             onChange={(e) => setTags(e.target.value)}
             onKeyDown={handleKey}
-            style={{ width: 160 }}
           />
           <button className="btn btn-primary" onClick={add}>
             <Plus size={14} /> Add
@@ -156,7 +154,7 @@ export default function TodoPage() {
 
         {/* Tag filter pills */}
         {allTags.length > 0 && (
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="todo-tag-filters">
             <span style={{ fontSize: 11, color: "var(--text-2)" }}>Filter:</span>
             <button
               onClick={() => setSelectedTag("all")}

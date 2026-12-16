@@ -79,12 +79,12 @@ export default function VaultPage() {
 
   return (
     <div className="page">
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
+      <div className="page-header">
         <div>
           <h1 className="page-title">Vault</h1>
-          <p className="page-subtitle" style={{ marginBottom: 0 }}>Securely store and manage passwords</p>
+          <p className="page-subtitle">Securely store and manage passwords</p>
         </div>
-        <input className="input" placeholder="Search…" value={search} onChange={e => setSearch(e.target.value)} style={{ width: 200 }} />
+        <input className="input page-header-input" placeholder="Search…" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {/* Add/Edit Form with responsive-grid-2 */}
@@ -97,14 +97,14 @@ export default function VaultPage() {
           <input className="input" placeholder="URL (optional)" value={form.url} onChange={e => setForm({ ...form, url: e.target.value })} />
         </div>
         <input className="input" placeholder="Notes (optional)" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} style={{ marginBottom: 12 }} />
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="page-header-actions">
           <button className="btn btn-primary" onClick={save}>{editingEntry ? "Update" : "Save"}</button>
           {editingEntry && <button className="btn btn-ghost" onClick={() => { setEditingEntry(null); setForm({ service: "", username: "", password: "", url: "", notes: "" }); }}>Cancel</button>}
         </div>
       </div>
 
       {/* Sort */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 20, alignItems: "center", flexWrap: "wrap" }}>
+      <div className="vault-sort-row">
         <span style={{ fontSize: 12, color: "var(--text-2)", marginRight: 2 }}>Sort:</span>
         {SORT_OPTIONS.map(opt => {
           const Icon = opt.icon;
@@ -117,14 +117,14 @@ export default function VaultPage() {
             </button>
           );
         })}
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--text-2)" }}>
+        <span className="vault-sort-count">
           {filteredEntries.length} {filteredEntries.length === 1 ? "entry" : "entries"}
         </span>
       </div>
 
       {/* Entries */}
       {filteredEntries.length > 0 ? (
-        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))" }}>
+        <div className="vault-grid">
           {filteredEntries.map(entry => (
             <div key={entry.id} className="card fade-in" style={{ padding: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
