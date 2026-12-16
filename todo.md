@@ -276,12 +276,13 @@ Your Phone / Laptop / Any device
 - [x] **Multi-Screen Scaling (Phone / 24" / 38" Ultrawide)** (`index.css`):
   - Add ultrawide (`>= 1800px`) container/grid tuning so cards, forms, and text don't stretch across 38" screens awkwardly
   - Keep Kanban/Finance tables full-width while capping readable prose/cards cleanly
-- [x] **Calendar Square-ish Day Cells** (`CalendarPage.jsx`, `index.css`):
-  - Give `.calendar-day` a square-ish `aspect-ratio` and balanced grid sizing so cells don't stretch into wide rectangles on 24"/38" or squish on phones
-- [x] **Todos: Drag-and-Drop + Mark Complete** (`TodoPage.jsx`, `index.css`):
+- [x] **Calendar Grid & Mobile Event Fit** (`CalendarPage.jsx`, `index.css`):
+  - Expand `.calendar-grid` (`grid-auto-rows: minmax(76px, 1fr)`) to fill available height on mobile and desktop without clipping multiple events per day
+- [x] **Todos: Drag-and-Drop + Mark Complete + Mobile Scroll** (`TodoPage.jsx`, `index.css`):
   - Add a **checkbox / Mark Done** button directly on every task card (currently only desktop drag-and-drop can complete a task)
   - Add tap-to-move priority controls for mobile touchscreens (HTML5 `draggable` doesn't work on iOS/Android)
   - Add visual drop-zone highlight when dragging on desktop
+  - Fix mobile `.kanban-board` scroll clearance (`flex: 0 0 auto` + safe bottom padding) so the **Done** column isn't clipped by the bottom nav bar
 - [x] **Chat Fixes** (`backend/routers/chat.py`, `backend/core/llm.py`):
   - Strip `<think>...</think>` blocks and extract JSON reliably from Qwen/Gemma/Gemini responses
   - Connect `check_calendar` & `create_event` intents to Google Calendar (`_get_google_service()`) instead of querying local SQLite only
