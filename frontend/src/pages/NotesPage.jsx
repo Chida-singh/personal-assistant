@@ -1,16 +1,19 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { apiGet, apiPost, apiDelete } from "../api";
-import { Plus, Trash2, Search, Pin, Copy, Check, LayoutGrid, Palette } from "lucide-react";
+import { Plus, Trash2, Search, Pin, Copy, Check, Maximize2, Minimize2, Palette } from "lucide-react";
 
-const META_KEY = "sticky_notes_meta_v1";
+const META_KEY = "sticky_notes_grid_v2";
 const ACCENTS = [
-  { id: 0, name: "Blue", color: "var(--accent)" },
-  { id: 1, name: "Green", color: "var(--green)" },
-  { id: 2, name: "Amber", color: "var(--amber)" },
-  { id: 3, name: "Purple", color: "var(--purple)" },
-  { id: 4, name: "Teal", color: "var(--teal)" },
-  { id: 5, name: "Pink", color: "var(--pink)" },
+  { id: 0, name: "Blue", color: "#3b82f6" },
+  { id: 1, name: "Green", color: "#22c55e" },
+  { id: 2, name: "Amber", color: "#f59e0b" },
+  { id: 3, name: "Purple", color: "#a78bfa" },
+  { id: 4, name: "Teal", color: "#14b8a6" },
+  { id: 5, name: "Pink", color: "#ec4899" },
 ];
+
+// Size presets in CSS Grid: 1x1 (default), 2x1 (wide), 1x2 (tall), 2x2 (large)
+const SIZE_CYCLE = ["1x1", "2x1", "1x2", "2x2"];
 
 function loadMeta() {
   try {
@@ -26,12 +29,6 @@ function saveMeta(meta) {
   } catch {}
 }
 
-function defaultPos(index) {
-  const col = index % 4;
-  const row = Math.floor(index / 4);
-  return { x: col * 276, y: row * 210, w: 260, h: 190, color: index % 6, pinned: false, z: index + 1 };
-}
-
 export default function NotesPage() {
   const [notes, setNotes] = useState([]);
   const [meta, setMeta] = useState(() => loadMeta());
@@ -42,9 +39,8 @@ export default function NotesPage() {
   const [editingValue, setEditingValue] = useState("");
   const [colorMenuKey, setColorMenuKey] = useState(null);
   const [copiedKey, setCopiedKey] = useState(null);
-
-  const dragRef = useRef(null);
-  const topZRef = useRef(20);
+  const [draggedKey, setDraggedKey] = useState(null);
+  const [dragOverKey, setDragOverKey] = useState(null);
 
   const load = async () => {
     try {
@@ -64,21 +60,14 @@ export default function NotesPage() {
   }, [meta]);
 
   const getNoteMeta = (noteKey, index) => {
-    const m = meta[noteKey];
-    if (m) return m;
-    return defaultPos(index);
+    return meta[noteKey] || { color: index % 6, pinned: false, size: "1x1", order: index };
   };
 
   const updateNoteMeta = (noteKey, index, patch) => {
     setMeta((prev) => {
-      const current = prev[noteKey] || defaultPos(index);
+      const current = prev[noteKey] || { color: index % 6, pinned: false, size: "1x1", order: index };
       return { ...prev, [noteKey]: { ...current, ...patch } };
     });
-  };
-
-  const bringToFront = (noteKey, index) => {
-    topZRef.current += 1;
-    updateNoteMeta(noteKey, index, { z: topZRef.current });
   };
 
   const add = async () => {
@@ -141,79 +130,11 @@ export default function NotesPage() {
     setTimeout(() => setCopiedKey(null), 1400);
   };
 
-  const autoArrange = () => {
-    setMeta((prev) => {
-      const next = { ...prev };
-      sortedNotes.forEach((n, idx) => {
-        const pos = defaultPos(idx);
-        const existing = next[n.key] || {};
-        next[n.key] = { ...existing, x: pos.x, y: pos.y, w: 260, h: 190 };
-      });
-      return next;
-    });
-  };
-
-  // Dragging handlers (mouse/pointer on note header)
-  const onHeaderPointerDown = (e, noteKey, index) => {
-    if (e.target.closest("button") || window.innerWidth < 768) return;
-    e.preventDefault();
-    bringToFront(noteKey, index);
+  const cycleSize = (noteKey, index) => {
     const m = getNoteMeta(noteKey, index);
-    dragRef.current = {
-      noteKey,
-      index,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: m.x,
-      origY: m.y,
-    };
-
-    const onMove = (ev) => {
-      if (!dragRef.current) return;
-      const dx = ev.clientX - dragRef.current.startX;
-      const dy = ev.clientY - dragRef.current.startY;
-      updateNoteMeta(dragRef.current.noteKey, dragRef.current.index, {
-        x: Math.max(0, dragRef.current.origX + dx),
-        y: Math.max(0, dragRef.current.origY + dy),
-      });
-    };
-
-    const onUp = () => {
-      dragRef.current = null;
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
-
-  // Resize handler (bottom-right corner)
-  const onResizePointerDown = (e, noteKey, index) => {
-    if (window.innerWidth < 768) return;
-    e.preventDefault();
-    e.stopPropagation();
-    bringToFront(noteKey, index);
-    const m = getNoteMeta(noteKey, index);
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const origW = m.w || 260;
-    const origH = m.h || 190;
-
-    const onMove = (ev) => {
-      updateNoteMeta(noteKey, index, {
-        w: Math.max(200, Math.min(640, origW + (ev.clientX - startX))),
-        h: Math.max(140, Math.min(540, origH + (ev.clientY - startY))),
-      });
-    };
-
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    const curIdx = SIZE_CYCLE.indexOf(m.size || "1x1");
+    const nextSize = SIZE_CYCLE[(curIdx + 1) % SIZE_CYCLE.length];
+    updateNoteMeta(noteKey, index, { size: nextSize });
   };
 
   const filteredNotes = notes.filter(
@@ -222,39 +143,59 @@ export default function NotesPage() {
       n.value.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Pinned notes first
+  // Sort: pinned first, then saved order
   const sortedNotes = [...filteredNotes].sort((a, b) => {
     const pa = meta[a.key]?.pinned ? 1 : 0;
     const pb = meta[b.key]?.pinned ? 1 : 0;
-    return pb - pa;
+    if (pb !== pa) return pb - pa;
+    const oa = meta[a.key]?.order ?? 9999;
+    const ob = meta[b.key]?.order ?? 9999;
+    return oa - ob;
   });
 
-  // Compute board height on desktop so scrollbar covers dragged notes
-  const boardHeight = sortedNotes.reduce((maxH, n, i) => {
-    const m = getNoteMeta(n.key, i);
-    return Math.max(maxH, (m.y || 0) + (m.h || 190) + 40);
-  }, 460);
+  // Grid drag-and-drop reorder (snaps into grid, zero overlap)
+  const handleDrop = (targetKey) => {
+    setDragOverKey(null);
+    if (!draggedKey || draggedKey === targetKey) {
+      setDraggedKey(null);
+      return;
+    }
+    const keys = sortedNotes.map((n) => n.key);
+    const fromIdx = keys.indexOf(draggedKey);
+    const toIdx = keys.indexOf(targetKey);
+    if (fromIdx === -1 || toIdx === -1) {
+      setDraggedKey(null);
+      return;
+    }
+    keys.splice(fromIdx, 1);
+    keys.splice(toIdx, 0, draggedKey);
+
+    setMeta((prev) => {
+      const next = { ...prev };
+      keys.forEach((k, idx) => {
+        const cur = next[k] || { color: idx % 6, pinned: false, size: "1x1" };
+        next[k] = { ...cur, order: idx };
+      });
+      return next;
+    });
+    setDraggedKey(null);
+  };
 
   return (
     <div className="page">
       <div className="page-header">
         <div>
           <h1 className="page-title">Sticky Notes</h1>
-          <p className="page-subtitle">Drag to move, drag corner to resize, double-click to edit</p>
+          <p className="page-subtitle">Drag cards to reorder in the grid, resize, or double-click to edit</p>
         </div>
-        <div className="page-header-actions">
-          <button className="btn btn-ghost hide-mobile" onClick={autoArrange} title="Snap notes to grid">
-            <LayoutGrid size={14} /> Arrange
-          </button>
-          <div className="finance-search-wrap page-header-input">
-            <Search size={14} />
-            <input
-              className="input"
-              placeholder="Search notes…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+        <div className="finance-search-wrap page-header-input">
+          <Search size={14} />
+          <input
+            className="input"
+            placeholder="Search notes…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
       </div>
 
@@ -279,40 +220,55 @@ export default function NotesPage() {
       </div>
 
       {sortedNotes.length > 0 ? (
-        <div className="sticky-board" style={{ minHeight: boardHeight }}>
+        <div className="sticky-grid">
           {sortedNotes.map((n, i) => {
             const m = getNoteMeta(n.key, i);
             const accent = ACCENTS[m.color ?? (i % 6)] || ACCENTS[0];
             const isEditing = editingKey === n.key;
+            const size = m.size || "1x1";
 
             return (
               <div
                 key={n.key}
-                className={`sticky-note note-accent-${accent.id} fade-in`}
-                style={{
-                  left: m.x,
-                  top: m.y,
-                  width: m.w,
-                  height: m.h,
-                  zIndex: m.z || 1,
+                draggable={!isEditing}
+                onDragStart={() => setDraggedKey(n.key)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverKey !== n.key) setDragOverKey(n.key);
                 }}
-                onPointerDown={() => bringToFront(n.key, i)}
+                onDragLeave={() => setDragOverKey(null)}
+                onDrop={() => handleDrop(n.key)}
+                onDragEnd={() => {
+                  setDraggedKey(null);
+                  setDragOverKey(null);
+                }}
                 onDoubleClick={() => startEdit(n)}
+                className={`sticky-card size-${size}${dragOverKey === n.key ? " drag-over" : ""} fade-in`}
+                style={{
+                  borderTop: `3px solid ${accent.color}`,
+                }}
               >
-                {/* Draggable Title Bar */}
-                <div
-                  className="sticky-note-header"
-                  onPointerDown={(e) => onHeaderPointerDown(e, n.key, i)}
-                >
-                  <span className="sticky-note-title" title={n.key}>{n.key}</span>
+                <div className="sticky-note-header">
+                  <span className="sticky-note-title" title={n.key}>
+                    {m.pinned && <Pin size={11} style={{ marginRight: 5, color: "var(--amber)", verticalAlign: "-1px" }} />}
+                    {n.key}
+                  </span>
                   <div className="sticky-note-actions">
                     <button
                       type="button"
                       className={`sticky-icon-btn${m.pinned ? " active" : ""}`}
                       onClick={() => updateNoteMeta(n.key, i, { pinned: !m.pinned })}
-                      title={m.pinned ? "Unpin" : "Pin"}
+                      title={m.pinned ? "Unpin" : "Pin to top"}
                     >
                       <Pin size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      className="sticky-icon-btn hide-mobile"
+                      onClick={() => cycleSize(n.key, i)}
+                      title={`Resize (${size})`}
+                    >
+                      {size === "1x1" ? <Maximize2 size={12} /> : <Minimize2 size={12} />}
                     </button>
                     <button
                       type="button"
@@ -320,7 +276,7 @@ export default function NotesPage() {
                       onClick={() => setColorMenuKey(colorMenuKey === n.key ? null : n.key)}
                       title="Change color"
                     >
-                      <Palette size={12} />
+                      <Palette size={12} style={{ color: accent.color }} />
                     </button>
                     <button
                       type="button"
@@ -341,7 +297,6 @@ export default function NotesPage() {
                   </div>
                 </div>
 
-                {/* Color Picker Strip */}
                 {colorMenuKey === n.key && (
                   <div className="sticky-color-bar">
                     {ACCENTS.map((c) => (
@@ -360,7 +315,6 @@ export default function NotesPage() {
                   </div>
                 )}
 
-                {/* Body (Double-click to edit multiline) */}
                 <div className="sticky-note-body">
                   {isEditing ? (
                     <textarea
@@ -378,13 +332,6 @@ export default function NotesPage() {
                     </div>
                   )}
                 </div>
-
-                {/* Bottom-Right Resize Handle (desktop) */}
-                <div
-                  className="sticky-resize-handle hide-mobile"
-                  onPointerDown={(e) => onResizePointerDown(e, n.key, i)}
-                  title="Drag to resize"
-                />
               </div>
             );
           })}

@@ -863,35 +863,39 @@ input[type="time"].input { min-width: 0; }
 .notes-add-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .notes-add-row .input, .notes-add-row .btn { width: 100%; }
 
-/* ── Microsoft Sticky Notes Board ── */
-.sticky-board {
-  display: flex;
-  flex-direction: column;
+/* ── Microsoft Sticky Notes Grid (non-overlapping, drag-to-reorder, resize) ── */
+.sticky-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-auto-rows: minmax(150px, auto);
+  grid-auto-flow: dense;
   gap: 12px;
-  position: relative;
   width: 100%;
 }
-.sticky-note {
+.sticky-card {
   background: var(--bg-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  position: relative;
-  min-height: 130px;
+  min-height: 150px;
   overflow: hidden;
-  transition: border-color var(--transition), box-shadow var(--transition);
+  transition: border-color var(--transition), transform var(--transition);
 }
-@media (max-width: 767px) {
-  .sticky-note {
-    width: 100% !important;
-    height: auto !important;
-    left: auto !important;
-    top: auto !important;
+.sticky-card:hover { border-color: var(--border-active); }
+.sticky-card.drag-over {
+  border-color: var(--accent);
+  background: rgba(59,130,246,.05);
+}
+
+@media (min-width: 768px) {
+  .sticky-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-auto-rows: 185px;
   }
-}
-.sticky-note:hover {
-  border-color: var(--border-active);
+  .sticky-card.size-2x1 { grid-column: span 2; }
+  .sticky-card.size-1x2 { grid-row: span 2; }
+  .sticky-card.size-2x2 { grid-column: span 2; grid-row: span 2; }
 }
 .sticky-note-header {
   display: flex;
@@ -983,29 +987,10 @@ input[type="time"].input { min-width: 0; }
   line-height: 1.5;
   resize: none;
 }
-.sticky-resize-handle {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 10px;
-  height: 10px;
-  cursor: nwse-resize;
-  border-right: 2px solid var(--text-2);
-  border-bottom: 2px solid var(--text-2);
-  opacity: .4;
-}
-.sticky-note:hover .sticky-resize-handle { opacity: .85; }
 .hide-mobile { display: none; }
 
 @media (min-width: 768px) {
   .hide-mobile { display: inline-flex; }
-  .sticky-board {
-    display: block;
-    position: relative;
-  }
-  .sticky-note {
-    position: absolute;
-  }
 }
 
 /* ── Calendar ── */

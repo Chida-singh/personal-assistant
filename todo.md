@@ -206,9 +206,9 @@ Your Phone / Laptop / Any device
 
 ### 2.6 — Notes Upgrade (Upgrade Existing)
 - [x] Full-text instant search filter in `NotesPage.jsx`
-- [x] Clean card grid with inline double-click editing
+- [x] Microsoft Sticky Notes UX: draggable, resizable, color picker, copy, and double-click multi-line editing
+- [x] Pin important notes to top
 - [ ] Markdown rendering in note body
-- [ ] Pin important notes to top
 
 
 ---
@@ -265,6 +265,7 @@ Your Phone / Laptop / Any device
 - [ ] Cross-module queries: "What tasks do I have this week?" → query todos + calendar
 - [ ] "How much did I spend this month?" → query finance module
 - [ ] "What habits did I miss?" → query habits module
+- [ ] Lightweight personal RAG (SQLite FTS5 + optional Gemini embeddings in SQLite — no heavy ChromaDB/PyTorch on 1 GB VM) for semantic search across Journal entries & Notes
 - [ ] Voice input (Web Speech API) in `ChatPage.jsx`
 - [ ] Chat history persistence in SQLite
 
