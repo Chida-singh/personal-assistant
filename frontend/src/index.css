@@ -1219,7 +1219,7 @@ input[type="time"].input { min-width: 0; }
   .journal-stats-row { margin-bottom: 24px; }
   .chat-empty { padding: 32px; }
   .chat-input-bar { padding: 16px 32px; }
-  .bottom-nav, .more-sheet-backdrop { display: none; }
+  .bottom-nav, .more-sheet-backdrop { display: none !important; }
 }
 
 /* ── Mobile Bottom Navigation & More Popup ── */
