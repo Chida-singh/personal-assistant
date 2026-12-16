@@ -1,7 +1,7 @@
 import React, { Component, useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
-import { Menu } from "lucide-react";
 import Sidebar from "./components/Sidebar";
+import BottomNav from "./components/BottomNav";
 import DashboardPage from "./pages/DashboardPage";
 import ChatPage from "./pages/ChatPage";
 import FinancePage from "./pages/FinancePage";
@@ -41,7 +41,6 @@ class ErrorBoundary extends Component {
 
 export default function App() {
   const [token, setAuthToken] = useState(getToken());
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     function handleLogout() {
@@ -59,33 +58,16 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <div className="app-layout">
-          {/* Mobile Topbar */}
+          {/* Mobile Topbar (brand only; navigation is at bottom) */}
           <header className="mobile-topbar">
             <Link to="/" className="mobile-brand" style={{ textDecoration: "none" }}>
               <img src="/logo.png" alt="" style={{ height: 20, width: 20, borderRadius: 4 }} />
               <div className="mobile-brand-title">Cookie</div>
             </Link>
-            <button
-              className="mobile-menu-btn"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle navigation menu"
-            >
-              <Menu size={18} />
-            </button>
           </header>
 
-          {/* Sidebar and Backdrop */}
-          <Sidebar
-            isOpen={mobileMenuOpen}
-            onClose={() => setMobileMenuOpen(false)}
-          />
-          {mobileMenuOpen && (
-            <div
-              className="sidebar-backdrop"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-hidden="true"
-            />
-          )}
+          {/* Desktop Sidebar */}
+          <Sidebar isOpen={false} onClose={() => {}} />
 
           {/* Main Content Area */}
           <main className="main-content">
@@ -103,6 +85,9 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
+
+          {/* Mobile Bottom Navigation */}
+          <BottomNav />
         </div>
       </BrowserRouter>
     </ErrorBoundary>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { apiGet, apiPost, apiPut, apiDelete } from "../api";
-import { Plus, Trash2, Calendar, Tag } from "lucide-react";
+import { Plus, Trash2, Check } from "lucide-react";
 
 const COLUMNS = [
   { id: "high", title: "High", colorClass: "high" },
@@ -17,6 +17,7 @@ export default function TodoPage() {
   const [dueDate, setDueDate] = useState("");
   const [tags, setTags] = useState("");
   const [draggedTask, setDraggedTask] = useState(null);
+  const [dragOverCol, setDragOverCol] = useState(null);
   const [selectedTag, setSelectedTag] = useState("all");
 
   const load = async () => {
@@ -55,6 +56,25 @@ export default function TodoPage() {
     await apiDelete(`/api/todos/${encodeURIComponent(t)}`);
   };
 
+  const moveTask = async (taskObj, targetCol) => {
+    if ((taskObj.done && targetCol === "done") || (!taskObj.done && taskObj.priority === targetCol)) return;
+    setTodos((prev) =>
+      prev.map((t) => {
+        if (t.task === taskObj.task) {
+          if (targetCol === "done") return { ...t, done: true };
+          return { ...t, done: false, priority: targetCol };
+        }
+        return t;
+      })
+    );
+    await apiPut("/api/todos/move", { task: taskObj.task, target_key: targetCol });
+  };
+
+  const toggleDone = async (taskObj) => {
+    const target = taskObj.done ? (taskObj.priority || "medium") : "done";
+    await moveTask(taskObj, target);
+  };
+
   const handleKey = (e) => {
     if (e.key === "Enter") add();
   };
@@ -63,23 +83,17 @@ export default function TodoPage() {
     setDraggedTask(taskObj);
     e.dataTransfer.effectAllowed = "move";
   };
-  const handleDragOver = (e) => e.preventDefault();
+  const handleDragOver = (e, colId) => {
+    e.preventDefault();
+    if (dragOverCol !== colId) setDragOverCol(colId);
+  };
   const handleDrop = async (e, colId) => {
     e.preventDefault();
+    setDragOverCol(null);
     if (!draggedTask) return;
     const oldTask = draggedTask;
     setDraggedTask(null);
-    if ((oldTask.done && colId === "done") || (!oldTask.done && oldTask.priority === colId)) return;
-    setTodos((prev) =>
-      prev.map((t) => {
-        if (t.task === oldTask.task) {
-          if (colId === "done") return { ...t, done: true };
-          return { ...t, done: false, priority: colId };
-        }
-        return t;
-      })
-    );
-    await apiPut("/api/todos/move", { task: oldTask.task, target_key: colId });
+    await moveTask(oldTask, colId);
   };
 
   const clearDone = async () => {
@@ -91,7 +105,6 @@ export default function TodoPage() {
     await apiDelete("/api/todos/all");
   };
 
-  // Extract all unique tags
   const allTags = Array.from(
     new Set(
       todos
@@ -107,10 +120,10 @@ export default function TodoPage() {
 
   return (
     <div className="page" style={{ display: "flex", flexDirection: "column" }}>
-      <div className="page-header">
+      <div className="page-header-row">
         <div>
           <h1 className="page-title">Tasks</h1>
-          <p className="page-subtitle">Organize and prioritize your deliverables</p>
+          <p className="page-subtitle" style={{ marginBottom: 0 }}>Organize, drag, or tap to mark done</p>
         </div>
         <div className="page-header-actions">
           <button className="btn btn-ghost" onClick={clearDone} style={{ fontSize: 12 }}>Clear done</button>
@@ -118,8 +131,7 @@ export default function TodoPage() {
         </div>
       </div>
 
-      {/* Creation row with due date and tags */}
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16, flexShrink: 0 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16, flexShrink: 0 }}>
         <div className="todo-add-row" style={{ marginBottom: 0 }}>
           <input
             className="input"
@@ -152,7 +164,6 @@ export default function TodoPage() {
           </button>
         </div>
 
-        {/* Tag filter pills */}
         {allTags.length > 0 && (
           <div className="todo-tag-filters">
             <span style={{ fontSize: 11, color: "var(--text-2)" }}>Filter:</span>
@@ -186,8 +197,9 @@ export default function TodoPage() {
           return (
             <div
               key={col.id}
-              className={`kanban-col ${col.colorClass}`}
-              onDragOver={handleDragOver}
+              className={`kanban-col ${col.colorClass}${dragOverCol === col.id ? " drag-over" : ""}`}
+              onDragOver={(e) => handleDragOver(e, col.id)}
+              onDragLeave={() => setDragOverCol(null)}
               onDrop={(e) => handleDrop(e, col.id)}
             >
               <div className="kanban-col-header">
@@ -199,6 +211,7 @@ export default function TodoPage() {
                   const isOverdue = t.due_date && t.due_date < todayStr && !t.done;
                   const isToday = t.due_date === todayStr && !t.done;
                   const tagList = t.tags ? t.tags.split(",").map((x) => x.trim()).filter(Boolean) : [];
+                  const currentCol = t.done ? "done" : (t.priority || "medium");
 
                   return (
                     <div
@@ -206,8 +219,19 @@ export default function TodoPage() {
                       className={`kanban-card ${col.id === "done" ? "done-card done" : col.colorClass} fade-in`}
                       draggable
                       onDragStart={(e) => handleDragStart(e, t)}
+                      onDragEnd={() => { setDraggedTask(null); setDragOverCol(null); }}
                     >
-                      <div style={{ flex: 1, marginRight: 6 }}>
+                      <button
+                        type="button"
+                        className={`kanban-check-btn${t.done ? " checked" : ""}`}
+                        onClick={() => toggleDone(t)}
+                        title={t.done ? "Mark incomplete" : "Mark complete"}
+                        aria-label={t.done ? "Mark incomplete" : "Mark complete"}
+                      >
+                        {t.done && <Check size={12} />}
+                      </button>
+
+                      <div style={{ flex: 1, minWidth: 0 }}>
                         <div className="kanban-card-text">{t.task}</div>
                         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
                           {t.due_date && (
@@ -231,9 +255,24 @@ export default function TodoPage() {
                           ))}
                         </div>
                       </div>
-                      <button className="kanban-card-del" onClick={() => del(t.task)}>
-                        <Trash2 size={13} />
-                      </button>
+
+                      <div className="kanban-card-actions">
+                        <select
+                          className="kanban-move-select"
+                          value={currentCol}
+                          onChange={(e) => moveTask(t, e.target.value)}
+                          title="Move to column"
+                          aria-label="Move task"
+                        >
+                          <option value="high">High</option>
+                          <option value="medium">Med</option>
+                          <option value="low">Low</option>
+                          <option value="done">Done</option>
+                        </select>
+                        <button className="kanban-card-del" onClick={() => del(t.task)} aria-label="Delete task">
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}

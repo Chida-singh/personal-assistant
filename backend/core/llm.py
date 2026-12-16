@@ -81,8 +81,13 @@ def get_llm_source() -> str:
 
 
 def _strip_fences(text: str) -> str:
-    text = re.sub(r"```(?:json)?\s*", "", text).replace("```", "").strip()
-    return text
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(r"```(?:json)?\s*", "", text, flags=re.IGNORECASE).replace("```", "").strip()
+    if not text.startswith("{"):
+        match = re.search(r"\{.*\}", text, flags=re.DOTALL)
+        if match:
+            text = match.group(0)
+    return text.strip()
 
 
 def _call_llama_cpp(message: str, history: list[dict], system_prompt: str, timeout: float = 90.0) -> str:

@@ -218,7 +218,15 @@ button { -webkit-tap-highlight-color: transparent; }
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: var(--pad-y) calc(var(--pad-x) + var(--safe-right)) calc(var(--pad-y) + var(--safe-bottom)) calc(var(--pad-x) + var(--safe-left));
+  padding: var(--pad-y) calc(var(--pad-x) + var(--safe-right)) calc(76px + var(--safe-bottom)) calc(var(--pad-x) + var(--safe-left));
+}
+.page-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: clamp(16px, 3vw, 24px);
 }
 .page-title {
   font-size: clamp(20px, 5.5vw, 24px);
@@ -449,7 +457,7 @@ input[type="time"].input { min-width: 0; }
 }
 
 .chat-input-bar {
-  padding: 10px calc(var(--pad-x) + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(var(--pad-x) + var(--safe-left));
+  padding: 10px calc(var(--pad-x) + var(--safe-right)) calc(70px + var(--safe-bottom)) calc(var(--pad-x) + var(--safe-left));
   display: flex;
   gap: 8px;
   align-items: center;
@@ -683,6 +691,11 @@ input[type="time"].input { min-width: 0; }
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
+  transition: border-color var(--transition), background var(--transition);
+}
+.kanban-col.drag-over {
+  border-color: var(--accent);
+  background: rgba(59,130,246,.04);
 }
 .kanban-col-header {
   padding: 12px 16px;
@@ -723,6 +736,7 @@ input[type="time"].input { min-width: 0; }
   padding: 10px 12px;
   cursor: grab;
   display: flex;
+  gap: 10px;
   justify-content: space-between;
   align-items: flex-start;
   transition: border-color var(--transition);
@@ -731,6 +745,44 @@ input[type="time"].input { min-width: 0; }
 .kanban-card:hover { border-color: var(--border-active); }
 .kanban-card-text { font-size: 14px; line-height: 1.4; word-break: break-word; }
 .kanban-card.done-card .kanban-card-text { text-decoration: line-through; color: var(--text-2); }
+.kanban-check-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--border-active);
+  background: transparent;
+  color: #111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  margin-top: 1px;
+  transition: background var(--transition), border-color var(--transition);
+}
+.kanban-check-btn:hover { border-color: var(--green); }
+.kanban-check-btn.checked {
+  background: var(--green);
+  border-color: var(--green);
+  color: #0f0f0f;
+}
+.kanban-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.kanban-move-select {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  border-radius: 5px;
+  font-size: 11px;
+  padding: 3px 6px;
+  cursor: pointer;
+  outline: none;
+}
+.kanban-move-select:focus { border-color: var(--accent); }
 .kanban-card-del {
   background: none; border: none; color: var(--text-2);
   cursor: pointer; padding: 6px; border-radius: 6px;
@@ -839,22 +891,23 @@ input[type="time"].input { min-width: 0; }
   color: var(--text-0);
   min-width: 0; text-align: center;
 }
-.calendar-header-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 2px; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; flex: 1; min-height: 0; }
+.calendar-header-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; max-width: 1040px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 1040px; }
 .calendar-day-header {
   text-align: center; font-size: 10px; font-weight: 600;
   color: var(--text-2); padding: 6px 0; text-transform: uppercase;
 }
 .calendar-day {
   display: flex; flex-direction: column;
-  padding: 4px 3px;
+  padding: 5px 4px;
   border-radius: 8px;
   font-size: 12px;
   color: var(--text-1);
   cursor: pointer;
   background: var(--bg-1);
-  border: 1px solid transparent;
-  min-height: 52px;
+  border: 1px solid var(--border);
+  aspect-ratio: 1 / 1;
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
   transition: border-color var(--transition);
@@ -1102,9 +1155,9 @@ input[type="time"].input { min-width: 0; }
   }
   .kanban-col { flex: 1 1 0; min-width: 230px; }
   .kanban-cards { overflow-y: auto; }
-  .calendar-day { padding: 6px 5px; font-size: 13px; min-height: 64px; }
+  .calendar-day { padding: 8px 6px; font-size: 13px; aspect-ratio: 1 / 0.88; min-height: 76px; }
   .calendar-day-header { font-size: 11px; padding: 8px 0; }
-  .calendar-event-item { font-size: 10px; padding: 1px 4px; }
+  .calendar-event-item { font-size: 10px; padding: 2px 5px; }
   .chat-messages { padding: 24px 32px; }
   .chat-bubble { max-width: 72%; }
   .chat-input-bar {
@@ -1154,16 +1207,119 @@ input[type="time"].input { min-width: 0; }
   .notes-grid { gap: 12px; }
   .notes-add-row { margin-bottom: 24px; }
   .todo-add-row { margin-bottom: 24px; }
-  .calendar-grid { gap: 2px; }
-  .calendar-header-row { gap: 2px; }
+  .calendar-grid { gap: 6px; }
+  .calendar-header-row { gap: 6px; }
   .calendar-month-label { min-width: 140px; }
-  .calendar-day { min-height: 54px; }
+  .calendar-day { aspect-ratio: 1 / 0.88; min-height: 82px; }
   .settings-grid { gap: 16px; }
   .vault-grid { gap: 12px; }
   .habits-header { margin-bottom: 20px; gap: 12px; }
   .habits-table-wrap { border-radius: 0; }
   .journal-stats-row { margin-bottom: 24px; }
   .chat-empty { padding: 32px; }
+  .chat-input-bar { padding: 16px 32px; }
+  .bottom-nav, .more-sheet-backdrop { display: none; }
+}
+
+/* ── Mobile Bottom Navigation & More Popup ── */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(58px + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: var(--bg-1);
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  z-index: 950;
+}
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--transition);
+}
+.bottom-nav-item.active {
+  color: var(--accent);
+}
+.more-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  z-index: 960;
+  display: flex;
+  align-items: flex-end;
+}
+.more-sheet {
+  width: 100%;
+  background: var(--bg-1);
+  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  padding: 16px 16px calc(72px + var(--safe-bottom));
+  animation: sheetUp .18s ease;
+}
+.more-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+  margin-bottom: 12px;
+}
+.more-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.more-sheet-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 8px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-1);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.more-sheet-item.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── 38" Ultrawide Monitor Scaling (>= 1800px) ── */
+@media (min-width: 1800px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 1800px;
+  }
+  .notes-grid,
+  .vault-grid,
+  .settings-grid,
+  .journal-wrap {
+    max-width: 1700px;
+  }
+  .chat-messages,
+  .chat-input-bar {
+    padding-left: max(32px, calc((100% - 1100px) / 2));
+    padding-right: max(32px, calc((100% - 1100px) / 2));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
