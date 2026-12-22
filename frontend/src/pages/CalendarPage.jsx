@@ -13,7 +13,7 @@ export default function CalendarPage() {
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [events, setEvents] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(now.getDate());
   const [dayEvents, setDayEvents] = useState("");
   const [form, setForm] = useState({ id: "", title: "", date: "", time: "", endTime: "" });
   const [modalOpen, setModalOpen] = useState(false);
@@ -49,9 +49,25 @@ export default function CalendarPage() {
 
   const handleDayClick = (d) => {
     setSelected(d);
-    const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    if (window.innerWidth >= 641) {
+      openNewEventModal(d);
+    }
+  };
+
+  const openNewEventModal = (d) => {
+    const day = d || selected || 1;
+    const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     setForm({ id: "", title: "", date: dateStr, time: "10:00", endTime: "11:00" });
     setModalOpen(true);
+  };
+
+  const formatEventTime = (evt) => {
+    const startDT = typeof evt.start === "string" ? evt.start : (evt.start?.dateTime || evt.start?.date || "");
+    if (!startDT.includes("T")) return "All day";
+    const [hh, mm] = startDT.split("T")[1].substring(0, 5).split(":");
+    const hour = Number(hh);
+    const suffix = hour >= 12 ? "PM" : "AM";
+    return `${hour % 12 || 12}:${mm} ${suffix}`;
   };
 
   const handleEventClick = (e, evt) => {
@@ -97,6 +113,13 @@ export default function CalendarPage() {
         onClick={() => handleDayClick(d)}
       >
         <span className="calendar-day-number">{d}</span>
+        {dayEvts.length > 0 && (
+          <div className="calendar-event-dots">
+            {dayEvts.slice(0, 3).map((_, idx) => (
+              <span key={idx} className="calendar-event-dot" />
+            ))}
+          </div>
+        )}
         {dayEvts.map((e, idx) => (
           <div key={idx} className="calendar-event-item" onClick={(ev) => handleEventClick(ev, e)}>
             {e.title || e.summary}
@@ -127,6 +150,32 @@ export default function CalendarPage() {
         {DAYS.map((d) => <div key={d} className="calendar-day-header">{d}</div>)}
       </div>
       <div className="calendar-grid">{cells}</div>
+
+      {selected && (
+        <div className="calendar-mobile-agenda">
+          <div className="calendar-agenda-header">
+            <span className="calendar-agenda-title">
+              {MONTHS[month - 1]} {selected}, {year}
+            </span>
+            <button className="btn btn-primary" style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => openNewEventModal(selected)}>
+              + Add
+            </button>
+          </div>
+          {eventsOnDay(selected).length === 0 ? (
+            <div className="calendar-agenda-empty">No events on this day</div>
+          ) : (
+            <div className="calendar-agenda-list">
+              {eventsOnDay(selected).map((e, idx) => (
+                <div key={idx} className="calendar-agenda-item" onClick={(ev) => handleEventClick(ev, e)}>
+                  <span className="calendar-agenda-dot" />
+                  <span className="calendar-agenda-event-title">{e.title || e.summary || "Untitled"}</span>
+                  <span className="calendar-agenda-time">{formatEventTime(e)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {dayEvents && (
         <div className="card fade-in" style={{ marginTop: 16, whiteSpace: "pre-wrap", flexShrink: 0 }}>

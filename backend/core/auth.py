@@ -97,8 +97,12 @@ def verify_token(token: str) -> Optional[dict]:
 # ── Default User Initialization ──────────────────────────────────────────────
 
 def ensure_default_user(session: Session):
-    default_user = os.getenv("AUTH_USERNAME", "admin")
-    default_pass = os.getenv("AUTH_PASSWORD", "password")
+    from pathlib import Path
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+    default_user = (os.getenv("APP_USERNAME") or os.getenv("AUTH_USERNAME") or "admin").strip()
+    default_pass = (os.getenv("APP_PASSWORD") or os.getenv("AUTH_PASSWORD") or "password").strip()
 
     user = session.exec(select(User).where(User.username == default_user)).first()
     if not user:
