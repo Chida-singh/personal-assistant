@@ -71,6 +71,7 @@ async def auth_middleware(request: Request, call_next):
     if request.method == "OPTIONS" or any(path.startswith(prefix) for prefix in UNPROTECTED_PREFIXES):
         return await call_next(request)
 
+    # For chart image requests, token can be in query params (?token=...)
     token = None
     auth_header = request.headers.get("Authorization")
     if auth_header and auth_header.startswith("Bearer "):

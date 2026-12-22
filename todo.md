@@ -238,10 +238,10 @@ Your Phone / Laptop / Any device
 ### 3.2 — Progressive Web App (PWA)
 > Install on phone home screen — feels like a native app.
 
-- [ ] Add `vite-plugin-pwa` to frontend
-- [ ] Create `manifest.json` with app name, icon, theme colour
-- [ ] Service Worker — cache static assets for offline view
-- [ ] Add "Add to Home Screen" install prompt
+- [x] Create `manifest.json` with app name, icon, theme colour (`display: standalone`)
+- [x] Service Worker (`public/sw.js`) — cache static assets for offline shell, network-first for live sync
+- [x] Add mobile & iOS PWA meta tags in `index.html`
+- [x] Add "Install App" prompt button in `Sidebar.jsx`
 
 ### 3.3 — Finance Improvements
 - [ ] Fix: use rule-based keyword matching as primary categorisation, AI only for ambiguous

@@ -1,4 +1,5 @@
-import { NavLink, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -10,6 +11,7 @@ import {
   Shield,
   Flame,
   BookOpen,
+  Download,
   X,
 } from "lucide-react";
 
@@ -26,6 +28,30 @@ const NAV_ITEMS = [
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => setInstallPrompt(null);
+
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  async function handleInstall() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === "accepted") setInstallPrompt(null);
+  }
+
   return (
     <aside className={`sidebar${isOpen ? " open" : ""}`}>
       <div className="sidebar-brand" style={{ justifyContent: "space-between" }}>
@@ -67,6 +93,13 @@ export default function Sidebar({ isOpen, onClose }) {
 
       <div className="sidebar-spacer" />
       <div className="sidebar-separator" />
+
+      {installPrompt && (
+        <button onClick={handleInstall} className="sidebar-nav-btn">
+          <Download />
+          Install App
+        </button>
+      )}
 
       <NavLink
         to="/settings"
