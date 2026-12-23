@@ -234,6 +234,10 @@ Your Phone / Laptop / Any device
 - [x] Master password key derived in memory only, never stored (canary check token `"VAULT_OK"` + random salt in `VaultConfig`)
 - [x] `VaultPage.jsx` — add "Set Master Password" / "Unlock Vault" screen + Lock button
 - [x] Add password strength indicator when adding entries
+- [ ] **Deploy Vault encryption to VM:**
+  - [ ] Commit & push Vault encryption changes to GitHub (auto-deploys Vercel)
+  - [ ] Pull & restart on VM: `gcloud compute ssh <VM_NAME> --zone=us-west1-b --command "cd ~/personal-assistant && git pull && sudo systemctl restart assistant"`
+  - [ ] Open Vault on live site and set master password once (encrypts existing entries)
 - [ ] Add TOTP/2FA code field support
 
 ### 3.2 — Progressive Web App (PWA)
