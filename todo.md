@@ -198,6 +198,7 @@ Your Phone / Laptop / Any device
 ### 2.5 — Calendar Polish (Upgrade Existing)
 - [x] Local calendar fallback (SQLite `Event` table) for when Google OAuth isn't configured
 - [x] Click on day → event detail / create modal with time selectors
+- [x] Mobile calendar view: compact square tiles, event dots, and selected-day agenda card below the grid
 - [ ] Fix Google OAuth for headless server (pre-generate refresh token, store in `.env`)
 - [ ] Add week view to `CalendarPage.jsx`
 - [ ] Add recurring events (daily, weekly, monthly)
@@ -228,20 +229,20 @@ Your Phone / Laptop / Any device
 ### 3.1 — Vault Encryption (High Priority)
 > Vault currently stores passwords in plaintext. Fix this before going to production.
 
-- [ ] Add `cryptography` to `requirements.txt`
-- [ ] On vault read/write: encrypt/decrypt with Fernet using a key derived from master password (PBKDF2)
-- [ ] Master password entered at login — key derived in memory, never stored
-- [ ] `VaultPage.jsx` — add "Unlock Vault" step (enter master password separately from app login)
-- [ ] Add password strength indicator when adding entries
+- [x] Add `cryptography` to `requirements.txt`
+- [x] On vault read/write: encrypt/decrypt with Fernet using a key derived from master password (PBKDF2)
+- [x] Master password key derived in memory only, never stored (canary check token `"VAULT_OK"` + random salt in `VaultConfig`)
+- [x] `VaultPage.jsx` — add "Set Master Password" / "Unlock Vault" screen + Lock button
+- [x] Add password strength indicator when adding entries
 - [ ] Add TOTP/2FA code field support
 
 ### 3.2 — Progressive Web App (PWA)
 > Install on phone home screen — feels like a native app.
 
-- [x] Create `manifest.json` with app name, icon, theme colour (`display: standalone`)
-- [x] Service Worker (`public/sw.js`) — cache static assets for offline shell, network-first for live sync
-- [x] Add mobile & iOS PWA meta tags in `index.html`
-- [x] Add "Install App" prompt button in `Sidebar.jsx`
+- [x] Create `manifest.json` with app name, icon, theme colour (`display: standalone`, `#161616` dark grey)
+- [x] Service Worker (`public/sw.js` v2) — cache static assets for offline shell, network-first for live sync
+- [x] Add mobile & iOS PWA meta tags in `index.html` (`theme-color: #161616`)
+- [x] Add "Install App" prompt button in `Sidebar.jsx` (fixed `Link` import)
 
 ### 3.3 — Finance Improvements
 - [ ] Fix: use rule-based keyword matching as primary categorisation, AI only for ambiguous
@@ -304,9 +305,10 @@ Your Phone / Laptop / Any device
 | Habits | ✅ | ✅ | Working — Daily checklists & matrix |
 | Notes | ✅ | ✅ | Working — Dark cards with instant search |
 | Calendar | ✅ | ✅ | Working — SQLite fallback + Google OAuth |
-| Vault | ✅ | ✅ | Working — ⚠️ plaintext (Phase 3 encryption next) |
+| Vault | ✅ | ✅ | Working — Fernet encrypted (master password) |
 | Caching | ✅ | ✅ | In-memory TTL cache + debounced inputs |
+| PWA | ✅ | ✅ | Standalone mobile app + `#161616` splash |
 
 ---
 
-*Last updated: 2026-12-16*
+*Last updated: 2026-12-23*

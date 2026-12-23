@@ -103,6 +103,17 @@ export async function apiGet(path, options = {}) {
   return data;
 }
 
+export async function vaultRequest(method, path, vaultKey, body) {
+  const headers = { "X-Vault-Key": vaultKey || "" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetchWithAuth(path, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  return res;
+}
+
 export async function apiPost(path, body) {
   const res = await fetchWithAuth(path, {
     method: "POST",

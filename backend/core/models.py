@@ -63,6 +63,13 @@ class Transaction(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
 
 
+class VaultConfig(SQLModel, table=True):
+    id: int = Field(default=1, primary_key=True)
+    salt: str  # hex-encoded 16-byte random salt
+    check_token: str  # Fernet-encrypted "VAULT_OK" canary
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
 class VaultItem(SQLModel, table=True):
     id: str = Field(default_factory=lambda: str(uuid.uuid4())[:8], primary_key=True)
     service: str

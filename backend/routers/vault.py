@@ -1,11 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Optional
+
+from cryptography.fernet import Fernet
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from ..core.database import get_session
-from ..core.models import VaultItem
+from ..core.models import VaultConfig, VaultItem
+from ..core.vault_crypto import (
+    decrypt_str,
+    derive_fernet,
+    encrypt_str,
+    generate_salt,
+    make_check_token,
+    verify_check_token,
+)
 
 router = APIRouter(prefix="/api/vault", tags=["vault"])
+
+
+class VaultPasswordIn(BaseModel):
+    master_password: str
 
 
 class VaultEntryIn(BaseModel):
@@ -16,56 +31,136 @@ class VaultEntryIn(BaseModel):
     notes: str = ""
 
 
+def _get_config(session: Session) -> Optional[VaultConfig]:
+    return session.exec(select(VaultConfig).where(VaultConfig.id == 1)).first()
+
+
+def _require_fernet(
+    x_vault_key: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+) -> Fernet:
+    config = _get_config(session)
+    if not config:
+        raise HTTPException(409, "Vault master password is not set up yet")
+    if not x_vault_key:
+        raise HTTPException(403, "Vault is locked. Provide X-Vault-Key header.")
+    fernet = derive_fernet(x_vault_key, bytes.fromhex(config.salt))
+    if not verify_check_token(fernet, config.check_token):
+        raise HTTPException(403, "Incorrect master password")
+    return fernet
+
+
+def _serialize_item(item: VaultItem, fernet: Fernet) -> dict:
+    return {
+        "id": item.id,
+        "service": item.service,
+        "username": decrypt_str(fernet, item.username),
+        "password": decrypt_str(fernet, item.password),
+        "url": item.url,
+        "notes": decrypt_str(fernet, item.notes),
+        "created_at": item.created_at.isoformat() if item.created_at else None,
+    }
+
+
+@router.get("/status")
+def vault_status(session: Session = Depends(get_session)):
+    config = _get_config(session)
+    return {"initialized": config is not None}
+
+
+@router.post("/setup", status_code=201)
+def setup_vault(body: VaultPasswordIn, session: Session = Depends(get_session)):
+    if _get_config(session):
+        raise HTTPException(409, "Vault is already set up")
+    if len(body.master_password) < 4:
+        raise HTTPException(400, "Master password must be at least 4 characters")
+
+    salt = generate_salt()
+    fernet = derive_fernet(body.master_password, salt)
+    config = VaultConfig(
+        id=1,
+        salt=salt.hex(),
+        check_token=make_check_token(fernet),
+    )
+    session.add(config)
+
+    # Encrypt any existing plaintext entries
+    for item in session.exec(select(VaultItem)).all():
+        item.username = encrypt_str(fernet, item.username)
+        item.password = encrypt_str(fernet, item.password)
+        item.notes = encrypt_str(fernet, item.notes)
+        session.add(item)
+
+    session.commit()
+    return {"message": "Vault encryption enabled"}
+
+
+@router.post("/unlock")
+def unlock_vault(body: VaultPasswordIn, session: Session = Depends(get_session)):
+    config = _get_config(session)
+    if not config:
+        raise HTTPException(409, "Vault is not set up yet")
+    fernet = derive_fernet(body.master_password, bytes.fromhex(config.salt))
+    if not verify_check_token(fernet, config.check_token):
+        raise HTTPException(403, "Incorrect master password")
+    return {"unlocked": True}
+
+
 @router.get("")
-def list_entries(session: Session = Depends(get_session)):
+def list_entries(
+    fernet: Fernet = Depends(_require_fernet),
+    session: Session = Depends(get_session),
+):
     entries = session.exec(select(VaultItem)).all()
-    return [
-        {
-            "id": e.id,
-            "service": e.service,
-            "username": e.username,
-            "password": e.password,
-            "url": e.url,
-            "notes": e.notes,
-            "created_at": e.created_at.isoformat() if e.created_at else None,
-        }
-        for e in entries
-    ]
+    return [_serialize_item(e, fernet) for e in entries]
 
 
 @router.post("", status_code=201)
-def create_entry(entry: VaultEntryIn, session: Session = Depends(get_session)):
+def create_entry(
+    entry: VaultEntryIn,
+    fernet: Fernet = Depends(_require_fernet),
+    session: Session = Depends(get_session),
+):
     item = VaultItem(
         service=entry.service,
-        username=entry.username,
-        password=entry.password,
+        username=encrypt_str(fernet, entry.username),
+        password=encrypt_str(fernet, entry.password),
         url=entry.url,
-        notes=entry.notes,
+        notes=encrypt_str(fernet, entry.notes),
     )
     session.add(item)
     session.commit()
     session.refresh(item)
-    return {"message": "Entry added", "entry": item}
+    return {"message": "Entry added", "entry": _serialize_item(item, fernet)}
 
 
 @router.put("/{entry_id}")
-def update_entry(entry_id: str, entry: VaultEntryIn, session: Session = Depends(get_session)):
+def update_entry(
+    entry_id: str,
+    entry: VaultEntryIn,
+    fernet: Fernet = Depends(_require_fernet),
+    session: Session = Depends(get_session),
+):
     item = session.exec(select(VaultItem).where(VaultItem.id == entry_id)).first()
     if not item:
         raise HTTPException(404, "Entry not found")
     item.service = entry.service
-    item.username = entry.username
-    item.password = entry.password
+    item.username = encrypt_str(fernet, entry.username)
+    item.password = encrypt_str(fernet, entry.password)
     item.url = entry.url
-    item.notes = entry.notes
+    item.notes = encrypt_str(fernet, entry.notes)
     session.add(item)
     session.commit()
     session.refresh(item)
-    return {"message": "Entry updated", "entry": item}
+    return {"message": "Entry updated", "entry": _serialize_item(item, fernet)}
 
 
 @router.delete("/{entry_id}")
-def delete_entry(entry_id: str, session: Session = Depends(get_session)):
+def delete_entry(
+    entry_id: str,
+    fernet: Fernet = Depends(_require_fernet),
+    session: Session = Depends(get_session),
+):
     item = session.exec(select(VaultItem).where(VaultItem.id == entry_id)).first()
     if not item:
         raise HTTPException(404, "Entry not found")

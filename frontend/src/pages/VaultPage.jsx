@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
-import { apiGet, apiPost, apiPut, apiDelete } from "../api";
-import { Plus, Trash2, Edit2, Eye, EyeOff, Copy, SortAsc, SortDesc, Clock } from "lucide-react";
+import { apiGet, apiPost, vaultRequest } from "../api";
+import {
+  Trash2, Edit2, Eye, EyeOff, Copy, SortAsc, SortDesc, Clock, Lock, Unlock, ShieldCheck,
+} from "lucide-react";
 
 const SORT_OPTIONS = [
   { value: "recent", label: "Recent", icon: Clock },
@@ -8,7 +10,28 @@ const SORT_OPTIONS = [
   { value: "za", label: "Z → A", icon: SortDesc },
 ];
 
+function getPasswordStrength(pw) {
+  if (!pw) return null;
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+  if (score <= 2) return { label: "Weak", color: "var(--red)", pct: "33%" };
+  if (score <= 3) return { label: "Fair", color: "var(--amber)", pct: "66%" };
+  return { label: "Strong", color: "var(--green)", pct: "100%" };
+}
+
 export default function VaultPage() {
+  const [initialized, setInitialized] = useState(null); // null = loading
+  const [vaultKey, setVaultKey] = useState(""); // lives in memory only
+  const [masterInput, setMasterInput] = useState("");
+  const [confirmInput, setConfirmInput] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+
   const [entries, setEntries] = useState([]);
   const [editingEntry, setEditingEntry] = useState(null);
   const [form, setForm] = useState({ service: "", username: "", password: "", url: "", notes: "" });
@@ -17,14 +40,73 @@ export default function VaultPage() {
   const [sort, setSort] = useState("recent");
   const [copied, setCopied] = useState(null);
 
-  const load = async () => {
-    try { setEntries(await apiGet("/api/vault")); } catch (err) { console.error(err); }
+  useEffect(() => {
+    apiGet("/api/vault/status", { maxAge: 0 })
+      .then((res) => setInitialized(Boolean(res.initialized)))
+      .catch(() => setAuthError("Failed to check vault status."));
+  }, []);
+
+  const loadEntries = async (key = vaultKey) => {
+    try {
+      const data = await vaultRequest("GET", "/api/vault", key);
+      setEntries(data);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  useEffect(() => { load(); }, []);
+  const handleSetup = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+    if (masterInput.length < 4) return setAuthError("Use at least 4 characters.");
+    if (masterInput !== confirmInput) return setAuthError("Passwords do not match.");
+
+    setAuthBusy(true);
+    try {
+      await apiPost("/api/vault/setup", { master_password: masterInput });
+      const key = masterInput;
+      setInitialized(true);
+      setVaultKey(key);
+      setMasterInput("");
+      setConfirmInput("");
+      await loadEntries(key);
+    } catch (err) {
+      setAuthError(err.message || "Failed to set up vault.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleUnlock = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+    if (!masterInput) return;
+
+    setAuthBusy(true);
+    try {
+      await apiPost("/api/vault/unlock", { master_password: masterInput });
+      const key = masterInput;
+      setVaultKey(key);
+      setMasterInput("");
+      await loadEntries(key);
+    } catch {
+      setAuthError("Incorrect master password.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const lockVault = () => {
+    setVaultKey("");
+    setEntries([]);
+    setVisiblePasswords({});
+    setEditingEntry(null);
+    setForm({ service: "", username: "", password: "", url: "", notes: "" });
+    setSearch("");
+  };
 
   const filteredEntries = entries
-    .filter(e =>
+    .filter((e) =>
       e.service.toLowerCase().includes(search.toLowerCase()) ||
       (e.username || "").toLowerCase().includes(search.toLowerCase()) ||
       (e.notes || "").toLowerCase().includes(search.toLowerCase())
@@ -40,27 +122,30 @@ export default function VaultPage() {
   const save = async () => {
     if (!form.service.trim() || !form.password.trim()) return;
     const isUpdate = !!editingEntry;
-    if (isUpdate) {
-      const updated = { ...form, id: editingEntry.id, created_at: editingEntry.created_at };
-      setEntries(prev => prev.map(e => e.id === updated.id ? updated : e));
-      setEditingEntry(null);
-      setForm({ service: "", username: "", password: "", url: "", notes: "" });
-      try { const resp = await apiPut(`/api/vault/${editingEntry.id}`, form); setEntries(prev => prev.map(e => e.id === editingEntry.id ? resp.entry : e)); }
-      catch { load(); }
-    } else {
-      const tempId = "temp-" + Date.now();
-      const tempEntry = { ...form, id: tempId, created_at: new Date().toISOString() };
-      setEntries(prev => [tempEntry, ...prev]);
-      setEditingEntry(null);
-      setForm({ service: "", username: "", password: "", url: "", notes: "" });
-      try { const resp = await apiPost("/api/vault", form); setEntries(prev => prev.map(e => e.id === tempId ? resp.entry : e)); }
-      catch { load(); }
+    const payload = { ...form };
+    setEditingEntry(null);
+    setForm({ service: "", username: "", password: "", url: "", notes: "" });
+
+    try {
+      if (isUpdate) {
+        const resp = await vaultRequest("PUT", `/api/vault/${editingEntry.id}`, vaultKey, payload);
+        setEntries((prev) => prev.map((e) => (e.id === editingEntry.id ? resp.entry : e)));
+      } else {
+        const resp = await vaultRequest("POST", "/api/vault", vaultKey, payload);
+        setEntries((prev) => [resp.entry, ...prev]);
+      }
+    } catch {
+      loadEntries();
     }
   };
 
   const del = async (id) => {
-    setEntries(prev => prev.filter(e => e.id !== id));
-    try { await apiDelete(`/api/vault/${id}`); } catch { load(); }
+    setEntries((prev) => prev.filter((e) => e.id !== id));
+    try {
+      await vaultRequest("DELETE", `/api/vault/${id}`, vaultKey);
+    } catch {
+      loadEntries();
+    }
   };
 
   const edit = (entry) => {
@@ -69,7 +154,7 @@ export default function VaultPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const toggleVisibility = (id) => setVisiblePasswords(prev => ({ ...prev, [id]: !prev[id] }));
+  const toggleVisibility = (id) => setVisiblePasswords((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const copyToClipboard = (text, id) => {
     navigator.clipboard.writeText(text);
@@ -77,42 +162,128 @@ export default function VaultPage() {
     setTimeout(() => setCopied(null), 1500);
   };
 
+  // Loading state
+  if (initialized === null) {
+    return (
+      <div className="page">
+        <p className="page-subtitle">{authError || "Loading vault…"}</p>
+      </div>
+    );
+  }
+
+  // Setup or Unlock gate
+  if (!vaultKey) {
+    return (
+      <div className="page" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "70vh" }}>
+        <form
+          className="card fade-in"
+          onSubmit={initialized ? handleUnlock : handleSetup}
+          style={{ width: "100%", maxWidth: 380, padding: 28 }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+            {initialized ? <Lock size={20} color="var(--accent)" /> : <ShieldCheck size={20} color="var(--green)" />}
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
+              {initialized ? "Unlock Vault" : "Set Master Password"}
+            </h2>
+          </div>
+          <p style={{ fontSize: 13, color: "var(--text-1)", margin: "0 0 18px", lineHeight: 1.5 }}>
+            {initialized
+              ? "Enter your master password to decrypt your vault in memory."
+              : "Encrypts your saved passwords at rest with Fernet. If you forget it, they cannot be recovered."}
+          </p>
+
+          <input
+            autoFocus
+            type="password"
+            className="input"
+            placeholder="Master password"
+            value={masterInput}
+            onChange={(e) => setMasterInput(e.target.value)}
+            style={{ marginBottom: 10 }}
+          />
+          {!initialized && (
+            <input
+              type="password"
+              className="input"
+              placeholder="Confirm master password"
+              value={confirmInput}
+              onChange={(e) => setConfirmInput(e.target.value)}
+              style={{ marginBottom: 10 }}
+            />
+          )}
+
+          {authError && (
+            <div style={{ fontSize: 12, color: "var(--red)", marginBottom: 12 }}>{authError}</div>
+          )}
+
+          <button className="btn btn-primary" type="submit" disabled={authBusy} style={{ width: "100%", justifyContent: "center" }}>
+            <Unlock size={14} /> {authBusy ? "Please wait…" : initialized ? "Unlock" : "Enable Encryption"}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  const strength = getPasswordStrength(form.password);
+
   return (
     <div className="page">
       <div className="page-header">
         <div>
           <h1 className="page-title">Vault</h1>
-          <p className="page-subtitle">Securely store and manage passwords</p>
+          <p className="page-subtitle">Encrypted at rest · unlocked in memory</p>
         </div>
-        <input className="input page-header-input" placeholder="Search…" value={search} onChange={e => setSearch(e.target.value)} />
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <input className="input page-header-input" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <button className="btn btn-ghost" onClick={lockVault} title="Lock Vault">
+            <Lock size={14} /> Lock
+          </button>
+        </div>
       </div>
 
-      {/* Add/Edit Form with responsive-grid-2 */}
+      {/* Add/Edit Form */}
       <div className="card" style={{ padding: 20, marginBottom: 24 }}>
         <h3 style={{ margin: "0 0 14px", fontSize: 14, fontWeight: 600 }}>{editingEntry ? "Edit Password" : "Add Password"}</h3>
         <div className="responsive-grid-2" style={{ marginBottom: 10 }}>
-          <input className="input" placeholder="Service (e.g. Gmail)" value={form.service} onChange={e => setForm({ ...form, service: e.target.value })} />
-          <input className="input" placeholder="Username / Email" value={form.username} onChange={e => setForm({ ...form, username: e.target.value })} />
-          <input className="input" placeholder="Password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} type="text" />
-          <input className="input" placeholder="URL (optional)" value={form.url} onChange={e => setForm({ ...form, url: e.target.value })} />
+          <input className="input" placeholder="Service (e.g. Gmail)" value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })} />
+          <input className="input" placeholder="Username / Email" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+          <div>
+            <input className="input" placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} type="text" />
+            {strength && (
+              <div style={{ marginTop: 6 }}>
+                <div style={{ height: 4, borderRadius: 4, background: "var(--bg-0)", overflow: "hidden" }}>
+                  <div style={{ width: strength.pct, height: "100%", background: strength.color, transition: "width 150ms ease" }} />
+                </div>
+                <div style={{ fontSize: 11, color: strength.color, marginTop: 2 }}>{strength.label}</div>
+              </div>
+            )}
+          </div>
+          <input className="input" placeholder="URL (optional)" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
         </div>
-        <input className="input" placeholder="Notes (optional)" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} style={{ marginBottom: 12 }} />
+        <input className="input" placeholder="Notes (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} style={{ marginBottom: 12 }} />
         <div className="page-header-actions">
           <button className="btn btn-primary" onClick={save}>{editingEntry ? "Update" : "Save"}</button>
-          {editingEntry && <button className="btn btn-ghost" onClick={() => { setEditingEntry(null); setForm({ service: "", username: "", password: "", url: "", notes: "" }); }}>Cancel</button>}
+          {editingEntry && (
+            <button className="btn btn-ghost" onClick={() => { setEditingEntry(null); setForm({ service: "", username: "", password: "", url: "", notes: "" }); }}>
+              Cancel
+            </button>
+          )}
         </div>
       </div>
 
       {/* Sort */}
       <div className="vault-sort-row">
         <span style={{ fontSize: 12, color: "var(--text-2)", marginRight: 2 }}>Sort:</span>
-        {SORT_OPTIONS.map(opt => {
+        {SORT_OPTIONS.map((opt) => {
           const Icon = opt.icon;
           const active = sort === opt.value;
           return (
-            <button key={opt.value} onClick={() => setSort(opt.value)}
+            <button
+              key={opt.value}
+              onClick={() => setSort(opt.value)}
               className={active ? "btn btn-primary" : "btn btn-ghost"}
-              style={{ padding: "4px 10px", fontSize: 12 }}>
+              style={{ padding: "4px 10px", fontSize: 12 }}
+            >
               <Icon size={12} /> {opt.label}
             </button>
           );
@@ -125,7 +296,7 @@ export default function VaultPage() {
       {/* Entries */}
       {filteredEntries.length > 0 ? (
         <div className="vault-grid">
-          {filteredEntries.map(entry => (
+          {filteredEntries.map((entry) => (
             <div key={entry.id} className="card fade-in" style={{ padding: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
                 <div>
@@ -151,17 +322,21 @@ export default function VaultPage() {
                 <button className="btn btn-ghost" style={{ padding: 3, border: "none" }} onClick={() => toggleVisibility(entry.id)}>
                   {visiblePasswords[entry.id] ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
-                <button className="btn btn-ghost"
+                <button
+                  className="btn btn-ghost"
                   style={{ padding: 3, border: "none", color: copied === entry.id ? "var(--green)" : undefined }}
-                  onClick={() => copyToClipboard(entry.password, entry.id)} title="Copy">
+                  onClick={() => copyToClipboard(entry.password, entry.id)}
+                  title="Copy"
+                >
                   <Copy size={14} />
                 </button>
               </div>
 
               {entry.url && (
                 <div style={{ fontSize: 12, marginBottom: 4 }}>
-                  <a href={entry.url.startsWith("http") ? entry.url : `https://${entry.url}`} target="_blank" rel="noreferrer"
-                    style={{ color: "var(--accent)", textDecoration: "none" }}>{entry.url}</a>
+                  <a href={entry.url.startsWith("http") ? entry.url : `https://${entry.url}`} target="_blank" rel="noreferrer" style={{ color: "var(--accent)", textDecoration: "none" }}>
+                    {entry.url}
+                  </a>
                 </div>
               )}
               {entry.notes && <div style={{ fontSize: 12, color: "var(--text-2)", marginTop: 4 }}>{entry.notes}</div>}
