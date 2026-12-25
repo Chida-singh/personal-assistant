@@ -294,6 +294,12 @@ Your Phone / Laptop / Any device
   - Connect `check_calendar` & `create_event` intents to Google Calendar (`_get_google_service()`) instead of querying local SQLite only
   - Make `complete_todo`, `delete_todo`, `recall`, and `track_habit` case-insensitive (`ilike` / `.lower()`) instead of exact-match
   - Implement missing `habit_summary` intent handler (advertised in system prompt but missing in `_route_intent`)
+  - Fix `KeyError: '"intent"'` in `build_system_prompt()` (use `.replace("{now}", ...)` instead of `.format()`)
+- [x] Hide `.kanban-move-select` priority dropdown on desktop (`>= 768px`) where drag-and-drop Kanban is available
+
+### 3.7 — Planned UI Changes
+- [ ] Improve UI for setting up new tasks (`TodoPage.jsx`)
+- [ ] Improve UI for setting up new events in calendar (`CalendarPage.jsx`)
 
 ---
 
