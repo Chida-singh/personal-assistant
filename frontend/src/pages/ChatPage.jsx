@@ -88,7 +88,6 @@ export default function ChatPage() {
         <div className="chat-empty">
           <img src="/logo.png" alt="" style={{ width: 56, height: 56, borderRadius: 14, objectFit: "cover" }} />
           <div className="chat-empty-text">What can I help you with?</div>
-          <div style={{ color: "var(--text-2)", fontSize: 13 }}>Powered by Gemma 4</div>
         </div>
       ) : (
         <div className="chat-messages">
