@@ -1315,6 +1315,7 @@ input[type="time"].input { min-width: 0; }
   }
   .kanban-col { flex: 1 1 0; min-width: 230px; }
   .kanban-cards { overflow-y: auto; }
+  .kanban-move-select { display: none; }
   .calendar-grid { grid-auto-rows: minmax(76px, 1fr); gap: 4px; flex: 1; min-height: 0; }
   .calendar-day { align-items: stretch; justify-content: flex-start; aspect-ratio: auto; border-radius: 8px; border: 1px solid var(--border); padding: 8px 6px; font-size: 13px; min-height: 90px; }
   .calendar-day-number { margin-bottom: 2px; }
