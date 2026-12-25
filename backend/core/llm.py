@@ -13,6 +13,7 @@ LLAMA_CPP_URL = os.getenv("LLAMA_CPP_URL", "http://localhost:8080/v1/chat/comple
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
 LLM_MODEL = os.getenv("LLM_MODEL", "gemma4")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 _SYSTEM_TEMPLATE = (
     "You are Cookie, a smart, friendly, and reliable personal AI assistant. "
@@ -144,7 +145,8 @@ def _call_gemini(message: str, history: list[dict], system_prompt: str) -> str:
         contents.append({"role": role, "parts": [{"text": h.get("content", "")}]})
     contents.append({"role": "user", "parts": [{"text": message}]})
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    model = os.getenv("GEMINI_MODEL", GEMINI_MODEL)
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "contents": contents,
         "generationConfig": {
@@ -156,7 +158,7 @@ def _call_gemini(message: str, history: list[dict], system_prompt: str) -> str:
         payload["system_instruction"] = {"parts": [{"text": system_prompt}]}
 
     with httpx.Client(timeout=30.0) as client:
-        resp = client.post(url, json=payload)
+        resp = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
         resp.raise_for_status()
         data = resp.json()
         candidates = data.get("candidates", [])
