@@ -4,6 +4,8 @@ import {
   Trash2, Edit2, Eye, EyeOff, Copy, SortAsc, SortDesc, Clock, Lock, Unlock, ShieldCheck,
 } from "lucide-react";
 
+const VAULT_SESSION_KEY = "pa_vault_key";
+
 const SORT_OPTIONS = [
   { value: "recent", label: "Recent", icon: Clock },
   { value: "az", label: "A → Z", icon: SortAsc },
@@ -26,7 +28,8 @@ function getPasswordStrength(pw) {
 
 export default function VaultPage() {
   const [initialized, setInitialized] = useState(null); // null = loading
-  const [vaultKey, setVaultKey] = useState(""); // lives in memory only
+  const [envUnlocked, setEnvUnlocked] = useState(false); // local-only .env auto-unlock
+  const [vaultKey, setVaultKey] = useState(() => sessionStorage.getItem(VAULT_SESSION_KEY) || ""); // cleared on tab close or Lock
   const [masterInput, setMasterInput] = useState("");
   const [confirmInput, setConfirmInput] = useState("");
   const [authError, setAuthError] = useState("");
@@ -42,7 +45,16 @@ export default function VaultPage() {
 
   useEffect(() => {
     apiGet("/api/vault/status", { maxAge: 0 })
-      .then((res) => setInitialized(Boolean(res.initialized)))
+      .then((res) => {
+        const init = Boolean(res.initialized);
+        const auto = Boolean(res.env_unlocked);
+        setInitialized(init);
+        setEnvUnlocked(auto);
+        if (!init) {
+          sessionStorage.removeItem(VAULT_SESSION_KEY);
+          setVaultKey("");
+        }
+      })
       .catch(() => setAuthError("Failed to check vault status."));
   }, []);
 
@@ -51,9 +63,21 @@ export default function VaultPage() {
       const data = await vaultRequest("GET", "/api/vault", key);
       setEntries(data);
     } catch (err) {
+      if (err?.status === 403 || String(err?.message).includes("403")) {
+        sessionStorage.removeItem(VAULT_SESSION_KEY);
+        setVaultKey("");
+        setEnvUnlocked(false);
+        setEntries([]);
+      }
       console.error(err);
     }
   };
+
+  useEffect(() => {
+    if (initialized && (vaultKey || envUnlocked)) {
+      loadEntries(vaultKey);
+    }
+  }, [initialized, vaultKey, envUnlocked]);
 
   const handleSetup = async (e) => {
     e.preventDefault();
@@ -65,11 +89,11 @@ export default function VaultPage() {
     try {
       await apiPost("/api/vault/setup", { master_password: masterInput });
       const key = masterInput;
+      sessionStorage.setItem(VAULT_SESSION_KEY, key);
       setInitialized(true);
       setVaultKey(key);
       setMasterInput("");
       setConfirmInput("");
-      await loadEntries(key);
     } catch (err) {
       setAuthError(err.message || "Failed to set up vault.");
     } finally {
@@ -86,9 +110,9 @@ export default function VaultPage() {
     try {
       await apiPost("/api/vault/unlock", { master_password: masterInput });
       const key = masterInput;
+      sessionStorage.setItem(VAULT_SESSION_KEY, key);
       setVaultKey(key);
       setMasterInput("");
-      await loadEntries(key);
     } catch {
       setAuthError("Incorrect master password.");
     } finally {
@@ -97,6 +121,7 @@ export default function VaultPage() {
   };
 
   const lockVault = () => {
+    sessionStorage.removeItem(VAULT_SESSION_KEY);
     setVaultKey("");
     setEntries([]);
     setVisiblePasswords({});
@@ -172,7 +197,7 @@ export default function VaultPage() {
   }
 
   // Setup or Unlock gate
-  if (!vaultKey) {
+  if (!initialized || (!vaultKey && !envUnlocked)) {
     return (
       <div className="page" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "70vh" }}>
         <form
@@ -231,13 +256,17 @@ export default function VaultPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Vault</h1>
-          <p className="page-subtitle">Encrypted at rest · unlocked in memory</p>
+          <p className="page-subtitle">
+            {envUnlocked ? "Encrypted at rest · auto-unlocked via local .env" : "Encrypted at rest · unlocked in memory"}
+          </p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <input className="input page-header-input" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button className="btn btn-ghost" onClick={lockVault} title="Lock Vault">
-            <Lock size={14} /> Lock
-          </button>
+          {!envUnlocked && (
+            <button className="btn btn-ghost" onClick={lockVault} title="Lock Vault">
+              <Lock size={14} /> Lock
+            </button>
+          )}
         </div>
       </div>
 

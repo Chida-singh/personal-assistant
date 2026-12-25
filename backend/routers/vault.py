@@ -1,3 +1,4 @@
+import os
 from typing import Optional
 
 from cryptography.fernet import Fernet
@@ -35,6 +36,10 @@ def _get_config(session: Session) -> Optional[VaultConfig]:
     return session.exec(select(VaultConfig).where(VaultConfig.id == 1)).first()
 
 
+def _env_vault_key() -> str:
+    return os.getenv("VAULT_MASTER_PASSWORD", "").strip()
+
+
 def _require_fernet(
     x_vault_key: Optional[str] = Header(default=None),
     session: Session = Depends(get_session),
@@ -42,9 +47,10 @@ def _require_fernet(
     config = _get_config(session)
     if not config:
         raise HTTPException(409, "Vault master password is not set up yet")
-    if not x_vault_key:
+    key = (x_vault_key or "").strip() or _env_vault_key()
+    if not key:
         raise HTTPException(403, "Vault is locked. Provide X-Vault-Key header.")
-    fernet = derive_fernet(x_vault_key, bytes.fromhex(config.salt))
+    fernet = derive_fernet(key, bytes.fromhex(config.salt))
     if not verify_check_token(fernet, config.check_token):
         raise HTTPException(403, "Incorrect master password")
     return fernet
@@ -65,7 +71,16 @@ def _serialize_item(item: VaultItem, fernet: Fernet) -> dict:
 @router.get("/status")
 def vault_status(session: Session = Depends(get_session)):
     config = _get_config(session)
-    return {"initialized": config is not None}
+    env_unlocked = False
+    if config:
+        env_key = _env_vault_key()
+        if env_key:
+            try:
+                fernet = derive_fernet(env_key, bytes.fromhex(config.salt))
+                env_unlocked = verify_check_token(fernet, config.check_token)
+            except Exception:
+                env_unlocked = False
+    return {"initialized": config is not None, "env_unlocked": env_unlocked}
 
 
 @router.post("/setup", status_code=201)
