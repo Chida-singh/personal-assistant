@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiGet, apiPost, apiDelete } from "../api";
 import { Plus, Trash2, Search, Pin, Copy, Check, Palette } from "lucide-react";
+import MarkdownText from "../components/MarkdownText";
 
 const META_KEY = "sticky_notes_grid_v2";
 const ACCENTS = [
@@ -291,7 +292,7 @@ export default function NotesPage() {
                     />
                   ) : (
                     <div className="sticky-note-text" title="Double-click to edit">
-                      {n.value}
+                      <MarkdownText text={n.value} />
                     </div>
                   )}
                 </div>

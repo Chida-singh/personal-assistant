@@ -209,7 +209,7 @@ Your Phone / Laptop / Any device
 - [x] Full-text instant search filter in `NotesPage.jsx`
 - [x] Microsoft Sticky Notes UX: draggable, resizable, color picker, copy, and double-click multi-line editing
 - [x] Pin important notes to top
-- [ ] Markdown rendering in note body
+- [x] Markdown rendering in note body
 
 
 ---
