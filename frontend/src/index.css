@@ -737,7 +737,7 @@ input[type="time"].input { min-width: 0; }
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   transition: border-color var(--transition);
 }
 .kanban-card:active { cursor: grabbing; }
@@ -756,7 +756,6 @@ input[type="time"].input { min-width: 0; }
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
-  margin-top: 1px;
   transition: background var(--transition), border-color var(--transition);
 }
 .kanban-check-btn:hover { border-color: var(--green); }
@@ -1014,6 +1013,94 @@ input[type="time"].input { min-width: 0; }
   gap: 10px;
 }
 .calendar-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.calendar-view-toggle {
+  display: inline-flex;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2px;
+  gap: 2px;
+}
+.calendar-toggle-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.calendar-toggle-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+.calendar-week-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.calendar-week-col {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.calendar-week-col.today { border-color: var(--accent); }
+.calendar-week-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.calendar-week-dayname {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.calendar-week-datenum { font-size: 18px; font-weight: 700; color: var(--text-0); line-height: 1.2; }
+.calendar-week-col.today .calendar-week-datenum { color: var(--accent); }
+.calendar-week-events { display: flex; flex-direction: column; gap: 6px; }
+.calendar-week-empty { font-size: 12px; color: var(--text-2); }
+.calendar-week-event {
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 7px 9px;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+.calendar-week-event:hover { border-color: var(--border-active); }
+.calendar-week-event-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-2);
+  margin-bottom: 2px;
+}
+.calendar-week-event-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-0);
+  word-break: break-word;
+}
+@media (min-width: 768px) {
+  .calendar-week-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .calendar-week-col { min-height: 280px; padding: 10px; }
+}
 .calendar-nav-btn {
   background: var(--bg-2);
   border: 1px solid var(--border);
@@ -1315,7 +1402,8 @@ input[type="time"].input { min-width: 0; }
   }
   .kanban-col { flex: 1 1 0; min-width: 230px; }
   .kanban-cards { overflow-y: auto; }
-  .kanban-move-select { display: none; }
+  .kanban-move-select,
+  .kanban-check-btn { display: none; }
   .calendar-grid { grid-auto-rows: minmax(76px, 1fr); gap: 4px; flex: 1; min-height: 0; }
   .calendar-day { align-items: stretch; justify-content: flex-start; aspect-ratio: auto; border-radius: 8px; border: 1px solid var(--border); padding: 8px 6px; font-size: 13px; min-height: 90px; }
   .calendar-day-number { margin-bottom: 2px; }

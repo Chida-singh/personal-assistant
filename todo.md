@@ -199,9 +199,9 @@ Your Phone / Laptop / Any device
 - [x] Local calendar fallback (SQLite `Event` table) for when Google OAuth isn't configured
 - [x] Click on day → event detail / create modal with time selectors
 - [x] Mobile calendar view: compact square tiles, event dots, and selected-day agenda card below the grid
-- [ ] Fix Google OAuth for headless server (pre-generate refresh token, store in `.env`)
-- [ ] Add week view to `CalendarPage.jsx`
-- [ ] Add recurring events (daily, weekly, monthly)
+- [x] Fix Google OAuth for headless server (pre-generate refresh token, store in `.env` as `GOOGLE_REFRESH_TOKEN` with `token.json` fallback)
+- [x] Add week view to `CalendarPage.jsx` (`GET /api/calendar/range` + Month/Week toggle)
+- [x] Add recurring events (daily, weekly, monthly — Google Calendar `RRULE` + local SQLite expansion)
 
 ---
 
