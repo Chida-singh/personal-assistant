@@ -45,7 +45,7 @@ _SYSTEM_TEMPLATE = (
 
 
 def build_system_prompt() -> str:
-    return _SYSTEM_TEMPLATE.format(now=datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    return _SYSTEM_TEMPLATE.replace("{now}", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 
 def check_llama_cpp_alive() -> bool:
