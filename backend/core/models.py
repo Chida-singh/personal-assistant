@@ -22,6 +22,7 @@ class Todo(SQLModel, table=True):
     priority: str = Field(default="medium")  # high, medium, low
     due_date: Optional[str] = Field(default=None)  # YYYY-MM-DD
     tags: Optional[str] = Field(default="")  # comma-separated
+    order: int = Field(default=0)
     created_at: datetime = Field(default_factory=_utcnow)
 
 

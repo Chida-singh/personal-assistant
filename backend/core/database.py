@@ -16,6 +16,12 @@ engine = create_engine(DATABASE_URL, echo=False, connect_args=connect_args)
 
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
+    # Lightweight additive migration for existing SQLite databases
+    if "sqlite" in DATABASE_URL:
+        with engine.begin() as conn:
+            cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(todo)").fetchall()]
+            if cols and "order" not in cols:
+                conn.exec_driver_sql('ALTER TABLE todo ADD COLUMN "order" INTEGER DEFAULT 0')
 
 
 def get_session():

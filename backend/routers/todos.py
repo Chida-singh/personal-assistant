@@ -25,10 +25,27 @@ class TodoMove(BaseModel):
     target_key: str
 
 
+class TodoReorder(BaseModel):
+    target_key: str
+    tasks: list[str]
+
+
+def _serialize_todo(t: Todo) -> dict:
+    return {
+        "id": t.id,
+        "task": t.task,
+        "done": t.done,
+        "priority": t.priority,
+        "due_date": t.due_date,
+        "tags": t.tags,
+        "order": t.order or 0,
+    }
+
+
 @router.get("")
 def read_todos(session: Session = Depends(get_session)):
-    todos = session.exec(select(Todo)).all()
-    return [{"task": t.task, "done": t.done, "priority": t.priority, "due_date": t.due_date, "tags": t.tags} for t in todos]
+    todos = session.exec(select(Todo).order_by(Todo.order, Todo.id)).all()
+    return [_serialize_todo(t) for t in todos]
 
 
 @router.get("/due-today")
@@ -51,7 +68,18 @@ def read_overdue(session: Session = Depends(get_session)):
 
 @router.post("")
 def add_todo(todo: TodoCreate, session: Session = Depends(get_session)):
-    new_todo = Todo(task=todo.task, priority=todo.priority, done=False, due_date=todo.due_date, tags=todo.tags)
+    existing = session.exec(
+        select(Todo).where(Todo.priority == todo.priority, Todo.done == False)
+    ).all()
+    next_order = max((t.order or 0 for t in existing), default=-1) + 1
+    new_todo = Todo(
+        task=todo.task,
+        priority=todo.priority,
+        done=False,
+        due_date=todo.due_date,
+        tags=todo.tags,
+        order=next_order,
+    )
     session.add(new_todo)
     session.commit()
     return {"message": "Added"}
@@ -81,6 +109,25 @@ def move_todo(move: TodoMove, session: Session = Depends(get_session)):
     session.add(item)
     session.commit()
     return {"message": "Moved"}
+
+
+@router.put("/reorder")
+def reorder_todos(body: TodoReorder, session: Session = Depends(get_session)):
+    all_todos = session.exec(select(Todo)).all()
+    by_task = {t.task: t for t in all_todos}
+    for idx, task_name in enumerate(body.tasks):
+        item = by_task.get(task_name)
+        if not item:
+            continue
+        item.order = idx
+        if body.target_key == "done":
+            item.done = True
+        else:
+            item.done = False
+            item.priority = body.target_key
+        session.add(item)
+    session.commit()
+    return {"message": "Reordered"}
 
 
 @router.delete("/all")

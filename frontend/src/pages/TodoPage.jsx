@@ -18,6 +18,7 @@ export default function TodoPage() {
   const [tags, setTags] = useState("");
   const [draggedTask, setDraggedTask] = useState(null);
   const [dragOverCol, setDragOverCol] = useState(null);
+  const [dragOverTask, setDragOverTask] = useState(null); // { task, colId, pos: "before" | "after" }
   const [selectedTag, setSelectedTag] = useState("all");
 
   const load = async () => {
@@ -44,9 +45,12 @@ export default function TodoPage() {
     setDueDate("");
     setTags("");
 
+    const colItems = todos.filter((t) => !t.done && t.priority === newPriority);
+    const nextOrder = colItems.reduce((m, t) => Math.max(m, t.order ?? 0), -1) + 1;
+
     setTodos((prev) => [
       ...prev,
-      { task: newTask, done: false, priority: newPriority, due_date: newDueDate, tags: newTags },
+      { task: newTask, done: false, priority: newPriority, due_date: newDueDate, tags: newTags, order: nextOrder },
     ]);
     await apiPost("/api/todos", { task: newTask, priority: newPriority, due_date: newDueDate, tags: newTags });
   };
@@ -83,17 +87,90 @@ export default function TodoPage() {
     setDraggedTask(taskObj);
     e.dataTransfer.effectAllowed = "move";
   };
+
   const handleDragOver = (e, colId) => {
     e.preventDefault();
     if (dragOverCol !== colId) setDragOverCol(colId);
   };
+
+  const handleCardDragOver = (e, colId, targetTask) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (dragOverCol !== colId) setDragOverCol(colId);
+    if (!draggedTask || draggedTask.task === targetTask.task) {
+      setDragOverTask(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pos = e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    if (!dragOverTask || dragOverTask.task !== targetTask.task || dragOverTask.pos !== pos) {
+      setDragOverTask({ task: targetTask.task, colId, pos });
+    }
+  };
+
+  const commitReorder = async (taskObj, colId, beforeTask = null, insertAfter = false) => {
+    const colMatches = (t) => (colId === "done" ? t.done : !t.done && t.priority === colId);
+    const colList = todos
+      .filter((t) => colMatches(t) && t.task !== taskObj.task)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+    let insertIdx = colList.length;
+    if (beforeTask) {
+      const idx = colList.findIndex((t) => t.task === beforeTask);
+      if (idx !== -1) insertIdx = insertAfter ? idx + 1 : idx;
+    }
+
+    const updatedItem =
+      colId === "done"
+        ? { ...taskObj, done: true }
+        : { ...taskObj, done: false, priority: colId };
+
+    colList.splice(insertIdx, 0, updatedItem);
+    const orderMap = new Map(colList.map((t, idx) => [t.task, idx]));
+    const taskNames = colList.map((t) => t.task);
+
+    setTodos((prev) =>
+      prev
+        .map((t) => {
+          if (orderMap.has(t.task)) {
+            return {
+              ...t,
+              done: colId === "done" ? true : false,
+              priority: colId === "done" ? t.priority : colId,
+              order: orderMap.get(t.task),
+            };
+          }
+          return t;
+        })
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    );
+
+    await apiPut("/api/todos/reorder", { target_key: colId, tasks: taskNames });
+  };
+
+  const handleCardDrop = async (e, colId, targetTask) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const dropInfo = dragOverTask;
+    setDragOverCol(null);
+    setDragOverTask(null);
+    if (!draggedTask || draggedTask.task === targetTask.task) {
+      setDraggedTask(null);
+      return;
+    }
+    const oldTask = draggedTask;
+    setDraggedTask(null);
+    await commitReorder(oldTask, colId, targetTask.task, dropInfo?.pos === "after");
+  };
+
   const handleDrop = async (e, colId) => {
     e.preventDefault();
     setDragOverCol(null);
+    setDragOverTask(null);
     if (!draggedTask) return;
     const oldTask = draggedTask;
     setDraggedTask(null);
-    await moveTask(oldTask, colId);
+    await commitReorder(oldTask, colId, null, false);
   };
 
   const clearDone = async () => {
@@ -190,10 +267,12 @@ export default function TodoPage() {
 
       <div className="kanban-board">
         {COLUMNS.map((col) => {
-          const colTasks = filteredTodos.filter((t) => {
-            if (col.id === "done") return t.done;
-            return !t.done && t.priority === col.id;
-          });
+          const colTasks = filteredTodos
+            .filter((t) => {
+              if (col.id === "done") return t.done;
+              return !t.done && t.priority === col.id;
+            })
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
           return (
             <div
               key={col.id}
@@ -213,13 +292,24 @@ export default function TodoPage() {
                   const tagList = t.tags ? t.tags.split(",").map((x) => x.trim()).filter(Boolean) : [];
                   const currentCol = t.done ? "done" : (t.priority || "medium");
 
+                  const isDropBefore =
+                    dragOverTask?.colId === col.id &&
+                    dragOverTask?.task === t.task &&
+                    dragOverTask?.pos === "before";
+                  const isDropAfter =
+                    dragOverTask?.colId === col.id &&
+                    dragOverTask?.task === t.task &&
+                    dragOverTask?.pos === "after";
+
                   return (
                     <div
                       key={`${col.id}-${t.task}-${i}`}
-                      className={`kanban-card ${col.id === "done" ? "done-card done" : col.colorClass} fade-in`}
+                      className={`kanban-card ${col.id === "done" ? "done-card done" : col.colorClass}${isDropBefore ? " drop-before" : ""}${isDropAfter ? " drop-after" : ""} fade-in`}
                       draggable
                       onDragStart={(e) => handleDragStart(e, t)}
-                      onDragEnd={() => { setDraggedTask(null); setDragOverCol(null); }}
+                      onDragOver={(e) => handleCardDragOver(e, col.id, t)}
+                      onDrop={(e) => handleCardDrop(e, col.id, t)}
+                      onDragEnd={() => { setDraggedTask(null); setDragOverCol(null); setDragOverTask(null); }}
                     >
                       <button
                         type="button"
