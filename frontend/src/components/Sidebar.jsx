@@ -20,10 +20,10 @@ const NAV_ITEMS = [
   { to: "/chat", icon: MessageSquare, label: "Chat" },
   { to: "/todos", icon: CheckSquare, label: "Tasks" },
   { to: "/habits", icon: Flame, label: "Habits" },
+  { to: "/calendar", icon: Calendar, label: "Calendar" },
   { to: "/journal", icon: BookOpen, label: "Journal" },
   { to: "/finance", icon: BarChart3, label: "Finance" },
   { to: "/notes", icon: StickyNote, label: "Notes" },
-  { to: "/calendar", icon: Calendar, label: "Calendar" },
   { to: "/vault", icon: Shield, label: "Vault" },
 ];
 
