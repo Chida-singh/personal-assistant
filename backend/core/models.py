@@ -31,6 +31,7 @@ class Habit(SQLModel, table=True):
     name: str
     type: str = Field(default="checkbox")  # checkbox, number
     order: int = Field(default=0)
+    month: Optional[str] = Field(default=None, index=True)  # YYYY-MM
     created_at: datetime = Field(default_factory=_utcnow)
 
 

@@ -22,6 +22,12 @@ def create_db_and_tables():
             cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(todo)").fetchall()]
             if cols and "order" not in cols:
                 conn.exec_driver_sql('ALTER TABLE todo ADD COLUMN "order" INTEGER DEFAULT 0')
+            hcols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(habit)").fetchall()]
+            if hcols and "month" not in hcols:
+                conn.exec_driver_sql('ALTER TABLE habit ADD COLUMN month TEXT')
+                conn.exec_driver_sql(
+                    "UPDATE habit SET month = substr(created_at, 1, 7) WHERE month IS NULL AND created_at IS NOT NULL"
+                )
 
 
 def get_session():

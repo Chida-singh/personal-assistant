@@ -22,8 +22,8 @@ export default function HabitsPage() {
   const [numInput, setNumInput] = useState("");
 
   const loadHabits = useCallback(async () => {
-    try { setHabits(await apiGet("/api/habits")); } catch { }
-  }, []);
+    try { setHabits(await apiGet(`/api/habits?year=${year}&month=${month}`)); } catch { }
+  }, [year, month]);
 
   const loadLogs = useCallback(async () => {
     try {
@@ -34,7 +34,7 @@ export default function HabitsPage() {
     } catch { }
   }, [year, month]);
 
-  useEffect(() => { loadHabits(); }, []);
+  useEffect(() => { loadHabits(); }, [year, month]);
   useEffect(() => { loadLogs(); }, [year, month]);
 
   const daysInMonth = getDaysInMonth(year, month);
@@ -95,7 +95,8 @@ export default function HabitsPage() {
 
   async function addHabit() {
     if (!newName.trim()) return;
-    try { const h = await apiPost("/api/habits", { name: newName.trim(), type: newType }); setHabits(prev => [...prev, h]); } catch { }
+    const monthStr = `${year}-${pad2(month)}`;
+    try { const h = await apiPost("/api/habits", { name: newName.trim(), type: newType, month: monthStr }); setHabits(prev => [...prev, h]); } catch { }
     setNewName(""); setNewType("checkbox"); setAdding(false);
   }
 
