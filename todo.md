@@ -298,7 +298,7 @@ Your Phone / Laptop / Any device
 - [x] Hide `.kanban-move-select` priority dropdown on desktop (`>= 768px`) where drag-and-drop Kanban is available
 
 ### 3.7 — Planned UI Changes
-- [ ] Improve UI for setting up new tasks (`TodoPage.jsx`)
+- [x] Improve UI for setting up new tasks (`TodoPage.jsx`) — quick-add bar + expandable options (priority pills, Today/Tomorrow quick-chips, date, tags)
 - [ ] Improve UI for setting up new events in calendar (`CalendarPage.jsx`)
 
 ---

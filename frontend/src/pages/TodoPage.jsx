@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { apiGet, apiPost, apiPut, apiDelete } from "../api";
-import { Plus, Trash2, Check } from "lucide-react";
+import { Plus, Trash2, Check, SlidersHorizontal, Calendar, Tag } from "lucide-react";
 
 const COLUMNS = [
   { id: "high", title: "High", colorClass: "high" },
@@ -20,6 +20,11 @@ export default function TodoPage() {
   const [dragOverCol, setDragOverCol] = useState(null);
   const [dragOverTask, setDragOverTask] = useState(null); // { task, colId, pos: "before" | "after" }
   const [selectedTag, setSelectedTag] = useState("all");
+  const [showOptions, setShowOptions] = useState(false);
+
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrowStr = tomorrowDate.toISOString().slice(0, 10);
 
   const load = async () => {
     try {
@@ -209,37 +214,112 @@ export default function TodoPage() {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16, flexShrink: 0 }}>
-        <div className="todo-add-row" style={{ marginBottom: 0 }}>
+        <div className="todo-quick-row">
           <input
-            className="input"
+            className="input todo-quick-input"
             placeholder="What needs to be done?"
             value={task}
             onChange={(e) => setTask(e.target.value)}
             onKeyDown={handleKey}
           />
-          <select className="input" value={priority} onChange={(e) => setPriority(e.target.value)}>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-          <input
-            type="date"
-            className="input"
-            title="Due date (optional)"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-          />
-          <input
-            className="input"
-            placeholder="Tags (e.g. work, dev)"
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
-            onKeyDown={handleKey}
-          />
-          <button className="btn btn-primary" onClick={add}>
-            <Plus size={14} /> Add
+          <button
+            type="button"
+            className="btn btn-primary todo-quick-add-btn"
+            onClick={add}
+            aria-label="Add task"
+          >
+            <Plus size={16} />
+            <span className="hide-mobile">Add</span>
           </button>
         </div>
+
+        <div className="todo-options-bar">
+          <button
+            type="button"
+            className={`todo-options-toggle${showOptions ? " active" : ""}`}
+            onClick={() => setShowOptions((v) => !v)}
+          >
+            <SlidersHorizontal size={12} />
+            <span>Options</span>
+            {(priority !== "medium" || dueDate || tags.trim()) && (
+              <span className="todo-options-summary">
+                {[
+                  priority !== "medium" ? priority : null,
+                  dueDate === todayStr ? "Today" : dueDate === tomorrowStr ? "Tomorrow" : dueDate || null,
+                  tags.trim() ? tags.trim().split(",").map((x) => `#${x.trim()}`).filter(Boolean).join(" ") : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {showOptions && (
+          <div className="todo-options-panel fade-in">
+            <div className="todo-option-group">
+              <span className="todo-option-label">Priority</span>
+              <div className="todo-pill-row">
+                {[
+                  { id: "high", label: "High", cls: "high" },
+                  { id: "medium", label: "Med", cls: "medium" },
+                  { id: "low", label: "Low", cls: "low" },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`todo-opt-pill ${p.cls}${priority === p.id ? " active" : ""}`}
+                    onClick={() => setPriority(p.id)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="todo-option-group">
+              <span className="todo-option-label">
+                <Calendar size={11} /> Due
+              </span>
+              <div className="todo-pill-row">
+                <button
+                  type="button"
+                  className={`todo-opt-pill${dueDate === todayStr ? " active" : ""}`}
+                  onClick={() => setDueDate(dueDate === todayStr ? "" : todayStr)}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  className={`todo-opt-pill${dueDate === tomorrowStr ? " active" : ""}`}
+                  onClick={() => setDueDate(dueDate === tomorrowStr ? "" : tomorrowStr)}
+                >
+                  Tomorrow
+                </button>
+                <input
+                  type="date"
+                  className="input todo-date-input"
+                  title="Pick due date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="todo-option-group">
+              <span className="todo-option-label">
+                <Tag size={11} /> Tags
+              </span>
+              <input
+                className="input todo-tags-input"
+                placeholder="work, dev"
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                onKeyDown={handleKey}
+              />
+            </div>
+          </div>
+        )}
 
         {allTags.length > 0 && (
           <div className="todo-tag-filters">
