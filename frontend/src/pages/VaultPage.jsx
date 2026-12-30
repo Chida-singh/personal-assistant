@@ -37,11 +37,24 @@ export default function VaultPage() {
 
   const [entries, setEntries] = useState([]);
   const [editingEntry, setEditingEntry] = useState(null);
-  const [form, setForm] = useState({ service: "", username: "", password: "", url: "", notes: "" });
+  const [form, setForm] = useState({ service: "", username: "", password: "", url: "", notes: "", totp_secret: "" });
   const [visiblePasswords, setVisiblePasswords] = useState({});
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("recent");
   const [copied, setCopied] = useState(null);
+  const [tick, setTick] = useState(() => Math.floor(Date.now() / 1000));
+
+  useEffect(() => {
+    if ((!vaultKey && !envUnlocked) || !entries.some((e) => e.totp_code)) return;
+    const id = setInterval(() => {
+      const nowSec = Math.floor(Date.now() / 1000);
+      setTick(nowSec);
+      if (nowSec % 30 === 0) {
+        loadEntries(vaultKey);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [vaultKey, envUnlocked, entries.length]);
 
   useEffect(() => {
     apiGet("/api/vault/status", { maxAge: 0 })
@@ -149,7 +162,7 @@ export default function VaultPage() {
     const isUpdate = !!editingEntry;
     const payload = { ...form };
     setEditingEntry(null);
-    setForm({ service: "", username: "", password: "", url: "", notes: "" });
+    setForm({ service: "", username: "", password: "", url: "", notes: "", totp_secret: "" });
 
     try {
       if (isUpdate) {
@@ -175,7 +188,14 @@ export default function VaultPage() {
 
   const edit = (entry) => {
     setEditingEntry(entry);
-    setForm({ service: entry.service, username: entry.username, password: entry.password, url: entry.url, notes: entry.notes });
+    setForm({
+      service: entry.service,
+      username: entry.username,
+      password: entry.password,
+      url: entry.url,
+      notes: entry.notes,
+      totp_secret: entry.totp_secret || "",
+    });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -289,11 +309,14 @@ export default function VaultPage() {
           </div>
           <input className="input" placeholder="URL (optional)" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
         </div>
-        <input className="input" placeholder="Notes (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} style={{ marginBottom: 12 }} />
+        <div className="responsive-grid-2" style={{ marginBottom: 10 }}>
+          <input className="input" placeholder="Notes (optional)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          <input className="input" placeholder="2FA / TOTP Secret (optional, Base32)" value={form.totp_secret} onChange={(e) => setForm({ ...form, totp_secret: e.target.value })} />
+        </div>
         <div className="page-header-actions">
           <button className="btn btn-primary" onClick={save}>{editingEntry ? "Update" : "Save"}</button>
           {editingEntry && (
-            <button className="btn btn-ghost" onClick={() => { setEditingEntry(null); setForm({ service: "", username: "", password: "", url: "", notes: "" }); }}>
+            <button className="btn btn-ghost" onClick={() => { setEditingEntry(null); setForm({ service: "", username: "", password: "", url: "", notes: "", totp_secret: "" }); }}>
               Cancel
             </button>
           )}
@@ -360,6 +383,26 @@ export default function VaultPage() {
                   <Copy size={14} />
                 </button>
               </div>
+
+              {entry.totp_code && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, background: "var(--bg-0)", padding: "6px 10px", borderRadius: 6, marginBottom: 8, border: "1px solid var(--border)" }}>
+                  <span style={{ fontSize: 10, fontWeight: 600, color: "var(--text-2)", letterSpacing: 0.5 }}>2FA</span>
+                  <div style={{ flex: 1, fontFamily: "monospace", fontSize: 14, fontWeight: 600, letterSpacing: 1.5, color: "var(--accent)" }}>
+                    {entry.totp_code.slice(0, 3)} {entry.totp_code.slice(3)}
+                  </div>
+                  <span style={{ fontSize: 11, color: (30 - (tick % 30)) <= 5 ? "var(--red)" : "var(--text-2)", minWidth: 24, textAlign: "right" }}>
+                    {30 - (tick % 30)}s
+                  </span>
+                  <button
+                    className="btn btn-ghost"
+                    style={{ padding: 3, border: "none", color: copied === `totp-${entry.id}` ? "var(--green)" : undefined }}
+                    onClick={() => copyToClipboard(entry.totp_code, `totp-${entry.id}`)}
+                    title="Copy 2FA code"
+                  >
+                    <Copy size={14} />
+                  </button>
+                </div>
+              )}
 
               {entry.url && (
                 <div style={{ fontSize: 12, marginBottom: 4 }}>

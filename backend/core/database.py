@@ -28,6 +28,9 @@ def create_db_and_tables():
                 conn.exec_driver_sql(
                     "UPDATE habit SET month = substr(created_at, 1, 7) WHERE month IS NULL AND created_at IS NOT NULL"
                 )
+            vcols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(vaultitem)").fetchall()]
+            if vcols and "totp_secret" not in vcols:
+                conn.exec_driver_sql("ALTER TABLE vaultitem ADD COLUMN totp_secret TEXT DEFAULT ''")
 
 
 def get_session():

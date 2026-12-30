@@ -79,6 +79,7 @@ class VaultItem(SQLModel, table=True):
     password: str = ""
     url: str = ""
     notes: str = ""
+    totp_secret: str = ""
     created_at: datetime = Field(default_factory=_utcnow)
 
 

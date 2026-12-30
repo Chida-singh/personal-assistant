@@ -13,6 +13,7 @@ from ..core.vault_crypto import (
     derive_fernet,
     encrypt_str,
     generate_salt,
+    generate_totp,
     make_check_token,
     verify_check_token,
 )
@@ -30,6 +31,7 @@ class VaultEntryIn(BaseModel):
     password: str = ""
     url: str = ""
     notes: str = ""
+    totp_secret: str = ""
 
 
 def _get_config(session: Session) -> Optional[VaultConfig]:
@@ -57,6 +59,8 @@ def _require_fernet(
 
 
 def _serialize_item(item: VaultItem, fernet: Fernet) -> dict:
+    totp_secret = decrypt_str(fernet, item.totp_secret or "")
+    totp = generate_totp(totp_secret) if totp_secret else None
     return {
         "id": item.id,
         "service": item.service,
@@ -64,6 +68,9 @@ def _serialize_item(item: VaultItem, fernet: Fernet) -> dict:
         "password": decrypt_str(fernet, item.password),
         "url": item.url,
         "notes": decrypt_str(fernet, item.notes),
+        "totp_secret": totp_secret,
+        "totp_code": totp[0] if totp else None,
+        "totp_remaining": totp[1] if totp else None,
         "created_at": item.created_at.isoformat() if item.created_at else None,
     }
 
@@ -142,6 +149,7 @@ def create_entry(
         password=encrypt_str(fernet, entry.password),
         url=entry.url,
         notes=encrypt_str(fernet, entry.notes),
+        totp_secret=encrypt_str(fernet, entry.totp_secret.strip()),
     )
     session.add(item)
     session.commit()
@@ -164,10 +172,27 @@ def update_entry(
     item.password = encrypt_str(fernet, entry.password)
     item.url = entry.url
     item.notes = encrypt_str(fernet, entry.notes)
+    item.totp_secret = encrypt_str(fernet, entry.totp_secret.strip())
     session.add(item)
     session.commit()
     session.refresh(item)
     return {"message": "Entry updated", "entry": _serialize_item(item, fernet)}
+
+
+@router.get("/{entry_id}/totp")
+def get_entry_totp(
+    entry_id: str,
+    fernet: Fernet = Depends(_require_fernet),
+    session: Session = Depends(get_session),
+):
+    item = session.exec(select(VaultItem).where(VaultItem.id == entry_id)).first()
+    if not item:
+        raise HTTPException(404, "Entry not found")
+    secret = decrypt_str(fernet, item.totp_secret or "")
+    totp = generate_totp(secret)
+    if not totp:
+        raise HTTPException(400, "No valid TOTP secret configured for this entry")
+    return {"code": totp[0], "remaining": totp[1]}
 
 
 @router.delete("/{entry_id}")

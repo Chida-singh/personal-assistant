@@ -238,7 +238,7 @@ Your Phone / Laptop / Any device
   - [x] Commit & push Vault encryption changes to GitHub (auto-deploys Vercel)
   - [x] Pull & restart on VM: `gcloud compute ssh chidru11@free-tier-vm --zone=us-west1-b --command "cd /home/chidru11/personal-assistant && git pull origin main && .venv/bin/pip install -q -r backend/requirements.txt && sudo systemctl restart assistant"`
   - [x] Open Vault on live site and set master password once (imported encrypted entries from local `vault.json` over HTTPS)
-- [ ] Add TOTP/2FA code field support
+- [x] Add TOTP/2FA code field support (RFC 6238, Fernet-encrypted at rest, live 30s countdown + copy)
 
 ### 3.2 — Progressive Web App (PWA)
 > Install on phone home screen — feels like a native app.
