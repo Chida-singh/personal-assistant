@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { apiGet, apiPost, apiDelete } from "../api";
+import { apiGet, apiPost, apiPut, apiDelete } from "../api";
 import { Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June",
@@ -20,6 +20,8 @@ export default function HabitsPage() {
   const [newType, setNewType] = useState("checkbox");
   const [editingCell, setEditingCell] = useState(null);
   const [numInput, setNumInput] = useState("");
+  const [dragHabitId, setDragHabitId] = useState(null);
+  const [dragOverId, setDragOverId] = useState(null);
 
   const loadHabits = useCallback(async () => {
     try { setHabits(await apiGet(`/api/habits?year=${year}&month=${month}`)); } catch { }
@@ -105,6 +107,40 @@ export default function HabitsPage() {
     try { await apiDelete(`/api/habits/${hid}`); setHabits(prev => prev.filter(h => h.id !== hid)); } catch { }
   }
 
+  async function saveOrder(nextHabits, prevHabits) {
+    setHabits(nextHabits);
+    try {
+      await apiPut("/api/habits/reorder", { ordered_ids: nextHabits.map(h => h.id) });
+    } catch {
+      setHabits(prevHabits);
+    }
+  }
+
+  function moveHabit(index, dir) {
+    const target = index + dir;
+    if (target < 0 || target >= habits.length) return;
+    const next = [...habits];
+    [next[index], next[target]] = [next[target], next[index]];
+    saveOrder(next, habits);
+  }
+
+  function handleHeaderDrop(targetId) {
+    if (!dragHabitId || dragHabitId === targetId) {
+      setDragHabitId(null);
+      setDragOverId(null);
+      return;
+    }
+    const fromIdx = habits.findIndex(h => h.id === dragHabitId);
+    const toIdx = habits.findIndex(h => h.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const next = [...habits];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setDragHabitId(null);
+    setDragOverId(null);
+    saveOrder(next, habits);
+  }
+
   function prevMonth() { month === 1 ? (setYear(y => y - 1), setMonth(12)) : setMonth(m => m - 1); }
   function nextMonth() { month === 12 ? (setYear(y => y + 1), setMonth(1)) : setMonth(m => m + 1); }
 
@@ -157,12 +193,41 @@ export default function HabitsPage() {
             <tr>
               <th style={thS}>Date</th>
               <th style={thS}>Day</th>
-              {habits.map(h => (
-                <th key={h.id} style={{ ...thS, minWidth: 90 }}>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+              {habits.map((h, idx) => (
+                <th
+                  key={h.id}
+                  draggable
+                  onDragStart={() => setDragHabitId(h.id)}
+                  onDragOver={(e) => { e.preventDefault(); if (dragOverId !== h.id) setDragOverId(h.id); }}
+                  onDragLeave={() => setDragOverId(null)}
+                  onDrop={() => handleHeaderDrop(h.id)}
+                  onDragEnd={() => { setDragHabitId(null); setDragOverId(null); }}
+                  style={{
+                    ...thS,
+                    minWidth: 96,
+                    cursor: "grab",
+                    opacity: dragHabitId === h.id ? 0.5 : 1,
+                    boxShadow: dragOverId === h.id && dragHabitId !== h.id ? "inset 2px 0 0 var(--accent)" : undefined,
+                  }}
+                >
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                     <span>{h.name}</span>
-                    <button onClick={() => deleteHabit(h.id)} title="Delete"
-                      style={{ background: "none", border: "none", color: "var(--text-2)", cursor: "pointer", fontSize: 10, padding: 0 }}>✕</button>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <button
+                        onClick={() => moveHabit(idx, -1)}
+                        disabled={idx === 0}
+                        title="Move left"
+                        style={{ ...hdrBtnS, opacity: idx === 0 ? 0.25 : 1, cursor: idx === 0 ? "default" : "pointer" }}
+                      >‹</button>
+                      <button onClick={() => deleteHabit(h.id)} title="Delete"
+                        style={{ ...hdrBtnS, fontSize: 10 }}>✕</button>
+                      <button
+                        onClick={() => moveHabit(idx, 1)}
+                        disabled={idx === habits.length - 1}
+                        title="Move right"
+                        style={{ ...hdrBtnS, opacity: idx === habits.length - 1 ? 0.25 : 1, cursor: idx === habits.length - 1 ? "default" : "pointer" }}
+                      >›</button>
+                    </div>
                   </div>
                 </th>
               ))}
@@ -236,6 +301,10 @@ export default function HabitsPage() {
   );
 }
 
+const hdrBtnS = {
+  background: "none", border: "none", color: "var(--text-2)",
+  cursor: "pointer", fontSize: 13, lineHeight: 1, padding: "0 2px",
+};
 const thS = {
   padding: "10px 12px", background: "var(--bg-2)", color: "var(--text-1)",
   fontWeight: 600, textAlign: "center", border: "1px solid var(--border)",
