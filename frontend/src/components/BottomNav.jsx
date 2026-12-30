@@ -17,13 +17,13 @@ import {
 
 const PRIMARY_TABS = [
   { to: "/", icon: LayoutDashboard, label: "Home", end: true },
-  { to: "/chat", icon: MessageSquare, label: "Chat" },
   { to: "/todos", icon: CheckSquare, label: "Tasks" },
+  { to: "/habits", icon: Flame, label: "Habits" },
   { to: "/calendar", icon: Calendar, label: "Calendar" },
 ];
 
 const MORE_ITEMS = [
-  { to: "/habits", icon: Flame, label: "Habits" },
+  { to: "/chat", icon: MessageSquare, label: "Chat" },
   { to: "/journal", icon: BookOpen, label: "Journal" },
   { to: "/finance", icon: BarChart3, label: "Finance" },
   { to: "/notes", icon: StickyNote, label: "Notes" },
