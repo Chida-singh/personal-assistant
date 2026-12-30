@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiGet, apiPost, apiDelete } from "../api";
 import { Trash2 } from "lucide-react";
+import HappyJar from "../components/HappyJar";
 
 const MOODS = [
   { val: 1, label: "Rough", color: "var(--red)" },
@@ -12,6 +13,7 @@ const MOODS = [
 
 export default function JournalPage() {
   const todayStr = new Date().toISOString().slice(0, 10);
+  const [tab, setTab] = useState("daily"); // "daily" | "jar"
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [mood, setMood] = useState(3);
   const [content, setContent] = useState("");
@@ -96,10 +98,37 @@ export default function JournalPage() {
 
   return (
     <div className="page">
-      <div>
-        <h1 className="page-title">Journal</h1>
-        <p className="page-subtitle">Daily reflection and mood tracking</p>
+      <div className="page-header-row" style={{ marginBottom: 18 }}>
+        <div>
+          <h1 className="page-title">Journal</h1>
+          <p className="page-subtitle" style={{ marginBottom: 0 }}>
+            {tab === "daily" ? "Daily reflection and mood tracking" : "Good moments sealed until January 1st"}
+          </p>
+        </div>
+        <div className="journal-tabs">
+          <button
+            type="button"
+            className={`btn ${tab === "daily" ? "btn-primary" : "btn-ghost"}`}
+            style={{ padding: "5px 12px", fontSize: 12 }}
+            onClick={() => setTab("daily")}
+          >
+            Daily
+          </button>
+          <button
+            type="button"
+            className={`btn ${tab === "jar" ? "btn-primary" : "btn-ghost"}`}
+            style={{ padding: "5px 12px", fontSize: 12 }}
+            onClick={() => setTab("jar")}
+          >
+            Happy Jar
+          </button>
+        </div>
       </div>
+
+      {tab === "jar" ? (
+        <HappyJar />
+      ) : (
+        <>
 
       {/* Editor Card */}
       <div className="card" style={{ marginBottom: 20 }}>
@@ -252,6 +281,8 @@ export default function JournalPage() {
           <div className="chat-empty-text">No journal entries yet.</div>
           <div style={{ color: "var(--text-2)", fontSize: 12 }}>Write your first reflection above.</div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

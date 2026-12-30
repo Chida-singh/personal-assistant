@@ -101,3 +101,12 @@ class JournalEntry(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
 
+
+class HappyChit(SQLModel, table=True):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4())[:8], primary_key=True)
+    year: int = Field(index=True)
+    date: str = Field(index=True)  # YYYY-MM-DD (always today on create)
+    content: str
+    tag: str = Field(default="moment")  # win, people, moment, lesson
+    created_at: datetime = Field(default_factory=_utcnow)
+

@@ -15,6 +15,7 @@ from ..core.models import (
     Event,
     Habit,
     HabitLog,
+    HappyChit,
     JournalEntry,
     Note,
     Todo,
@@ -56,6 +57,7 @@ def export_backup(session: Session = Depends(get_session)):
     vault = session.exec(select(VaultItem)).all()
     events = session.exec(select(Event)).all()
     journal = session.exec(select(JournalEntry)).all()
+    happy_chits = session.exec(select(HappyChit)).all()
 
     payloads = {
         "meta.json": {
@@ -70,6 +72,7 @@ def export_backup(session: Session = Depends(get_session)):
                 "vault": len(vault),
                 "events": len(events),
                 "journal": len(journal),
+                "happy_chits": len(happy_chits),
             },
         },
         "todos.json": [
@@ -158,6 +161,17 @@ def export_backup(session: Session = Depends(get_session)):
             }
             for j in journal
         ],
+        "happy_chits.json": [
+            {
+                "id": c.id,
+                "year": c.year,
+                "date": c.date,
+                "content": c.content,
+                "tag": c.tag,
+                "created_at": _dt_iso(c.created_at),
+            }
+            for c in happy_chits
+        ],
     }
 
     buf = io.BytesIO()
@@ -199,7 +213,7 @@ async def import_backup(
             return []
 
     if mode == "replace":
-        for model in (Todo, Habit, HabitLog, Note, Transaction, VaultItem, Event, JournalEntry):
+        for model in (Todo, Habit, HabitLog, Note, Transaction, VaultItem, Event, JournalEntry, HappyChit):
             for row in session.exec(select(model)).all():
                 session.delete(row)
         session.commit()
@@ -213,6 +227,7 @@ async def import_backup(
         "vault": 0,
         "events": 0,
         "journal": 0,
+        "happy_chits": 0,
     }
 
     # 1. Todos (upsert by task text)
@@ -401,6 +416,25 @@ async def import_backup(
                 updated_at=_parse_dt(item.get("updated_at")),
             ))
             imported["journal"] += 1
+
+    # 9. Happy Jar chits (upsert by id)
+    existing_chits = {c.id for c in session.exec(select(HappyChit)).all()}
+    for item in _read_json("happy_chits.json"):
+        cid = item.get("id")
+        content = (item.get("content") or "").strip()
+        if not content or (cid and cid in existing_chits):
+            continue
+        session.add(HappyChit(
+            id=cid or None,
+            year=int(item.get("year") or datetime.now(timezone.utc).year),
+            date=item.get("date") or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+            content=content,
+            tag=item.get("tag") or "moment",
+            created_at=_parse_dt(item.get("created_at")),
+        ))
+        if cid:
+            existing_chits.add(cid)
+        imported["happy_chits"] += 1
 
     session.commit()
     return {"status": "ok", "mode": mode, "imported": imported}
