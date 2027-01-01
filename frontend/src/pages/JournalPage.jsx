@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { apiGet, apiPost, apiDelete } from "../api";
 import { Trash2 } from "lucide-react";
 import HappyJar from "../components/HappyJar";
+import Reflections from "../components/Reflections";
 
 const MOODS = [
   { val: 1, label: "Rough", color: "var(--red)" },
@@ -13,7 +14,7 @@ const MOODS = [
 
 export default function JournalPage() {
   const todayStr = new Date().toISOString().slice(0, 10);
-  const [tab, setTab] = useState("daily"); // "daily" | "jar"
+  const [tab, setTab] = useState("daily"); // "daily" | "jar" | "reflection"
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [mood, setMood] = useState(3);
   const [content, setContent] = useState("");
@@ -102,7 +103,11 @@ export default function JournalPage() {
         <div>
           <h1 className="page-title">Journal</h1>
           <p className="page-subtitle" style={{ marginBottom: 0 }}>
-            {tab === "daily" ? "Daily reflection and mood tracking" : "Good moments sealed until January 1st"}
+            {tab === "daily"
+              ? "Daily reflection and mood tracking"
+              : tab === "jar"
+              ? "Good moments sealed until January 1st"
+              : "Prompt-guided reflections to spot patterns over time"}
           </p>
         </div>
         <div className="journal-tabs">
@@ -122,11 +127,21 @@ export default function JournalPage() {
           >
             Happy Jar
           </button>
+          <button
+            type="button"
+            className={`btn ${tab === "reflection" ? "btn-primary" : "btn-ghost"}`}
+            style={{ padding: "5px 12px", fontSize: 12 }}
+            onClick={() => setTab("reflection")}
+          >
+            Reflection
+          </button>
         </div>
       </div>
 
       {tab === "jar" ? (
         <HappyJar />
+      ) : tab === "reflection" ? (
+        <Reflections />
       ) : (
         <>
 

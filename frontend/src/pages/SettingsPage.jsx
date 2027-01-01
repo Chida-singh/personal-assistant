@@ -10,6 +10,7 @@ const BACKUP_MODULES = [
   { id: "events", label: "Calendar" },
   { id: "journal", label: "Journal" },
   { id: "happy_jar", label: "Happy Jar" },
+  { id: "reflections", label: "Reflections" },
   { id: "vault", label: "Vault" },
 ];
 

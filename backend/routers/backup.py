@@ -217,7 +217,6 @@ def export_backup(
         "vault.json": "vault",
         "events.json": "events",
         "journal.json": "journal",
-        "happy_jar": "happy_jar",
         "happy_chits.json": "happy_jar",
         "reflections.json": "reflections",
     }
