@@ -110,3 +110,18 @@ class HappyChit(SQLModel, table=True):
     tag: str = Field(default="moment")  # win, people, moment, lesson
     created_at: datetime = Field(default_factory=_utcnow)
 
+
+class BudgetGoal(SQLModel, table=True):
+    category: str = Field(primary_key=True)
+    monthly_limit: float = Field(default=0.0)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class Reflection(SQLModel, table=True):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4())[:8], primary_key=True)
+    date: str = Field(index=True)  # YYYY-MM-DD
+    prompt: str = Field(index=True)  # heading / question
+    content: str = Field(default="")
+    tags: Optional[str] = Field(default="")  # comma-separated
+    created_at: datetime = Field(default_factory=_utcnow)
+

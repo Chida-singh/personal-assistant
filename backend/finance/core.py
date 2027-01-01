@@ -100,8 +100,11 @@ def _fix_debit_credit_from_balance(df: pd.DataFrame) -> None:
 
 
 def _llm_fill_uncategorized(df: pd.DataFrame) -> None:
-    """Batch-send 'Other' transactions to LLM for improved categorization."""
-    mask = df["Category"] == "Other"
+    """Batch-send strictly ambiguous / 'Other' transactions to LLM after keyword rules."""
+    mask = df.apply(
+        lambda r: r["Category"] == "Other" or categorizer.is_ambiguous(r.to_dict()),
+        axis=1,
+    )
     if not mask.any():
         return
     batch = [

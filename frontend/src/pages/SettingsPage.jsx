@@ -2,11 +2,33 @@ import { useState, useEffect } from "react";
 import { apiGet, apiUpload, apiDownloadBlob, invalidateCache, clearToken } from "../api";
 import { Download, Upload } from "lucide-react";
 
+const BACKUP_MODULES = [
+  { id: "finance", label: "Finance" },
+  { id: "todos", label: "Tasks" },
+  { id: "habits", label: "Habits" },
+  { id: "notes", label: "Notes" },
+  { id: "events", label: "Calendar" },
+  { id: "journal", label: "Journal" },
+  { id: "happy_jar", label: "Happy Jar" },
+  { id: "vault", label: "Vault" },
+];
+
+const DEFAULT_MODULES = BACKUP_MODULES.filter((m) => m.id !== "vault").map((m) => m.id);
+
 export default function SettingsPage() {
   const [health, setHealth] = useState({ status: "checking…", llm_source: "checking…", storage: "checking…" });
   const [importMode, setImportMode] = useState("merge");
+  const [selectedModules, setSelectedModules] = useState(DEFAULT_MODULES);
   const [backupStatus, setBackupStatus] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  const toggleModule = (id) => {
+    setSelectedModules((prev) =>
+      prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]
+    );
+  };
+
+  const modulesQuery = selectedModules.join(",");
 
   useEffect(() => {
     async function checkHealth() {
@@ -21,19 +43,24 @@ export default function SettingsPage() {
   }, []);
 
   const handleExport = async () => {
+    if (!selectedModules.length) {
+      setBackupStatus({ type: "error", text: "Select at least one module to export." });
+      return;
+    }
     setBusy(true);
     setBackupStatus({ type: "info", text: "Preparing backup…" });
     try {
-      const blob = await apiDownloadBlob("/api/backup/export");
+      const blob = await apiDownloadBlob(`/api/backup/export?modules=${encodeURIComponent(modulesQuery)}`);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `personal-assistant-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+      const suffix = selectedModules.length === 1 ? selectedModules[0] : "backup";
+      a.download = `personal-assistant-${suffix}-${new Date().toISOString().slice(0, 10)}.zip`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setBackupStatus({ type: "success", text: "Backup downloaded." });
+      setBackupStatus({ type: "success", text: `Downloaded: ${selectedModules.join(", ")}.` });
     } catch (err) {
       setBackupStatus({ type: "error", text: `Export failed: ${err.message}` });
     } finally {
@@ -46,14 +73,25 @@ export default function SettingsPage() {
     e.target.value = "";
     if (!file) return;
 
-    if (importMode === "replace" && !confirm("Replace ALL existing data with this backup? This cannot be undone.")) {
+    if (!selectedModules.length) {
+      setBackupStatus({ type: "error", text: "Select at least one module to import." });
+      return;
+    }
+
+    if (
+      importMode === "replace" &&
+      !confirm(`Replace ALL existing data for (${selectedModules.join(", ")}) with this backup? This cannot be undone.`)
+    ) {
       return;
     }
 
     setBusy(true);
-    setBackupStatus({ type: "info", text: `Importing (${importMode})…` });
+    setBackupStatus({ type: "info", text: `Importing (${importMode}: ${selectedModules.join(", ")})…` });
     try {
-      const res = await apiUpload(`/api/backup/import?mode=${importMode}`, file);
+      const res = await apiUpload(
+        `/api/backup/import?mode=${importMode}&modules=${encodeURIComponent(modulesQuery)}`,
+        file
+      );
       invalidateCache();
       const summary = Object.entries(res.imported || {})
         .filter(([, count]) => count > 0)
@@ -138,18 +176,75 @@ export default function SettingsPage() {
           <div style={{ color: "var(--text-2)", fontSize: 11, fontWeight: 600, marginBottom: 6, letterSpacing: ".03em", textTransform: "uppercase" }}>
             Backup & Sync
           </div>
-          <p style={{ color: "var(--text-1)", fontSize: 13, marginBottom: 16 }}>
-            Export all data (transactions, tasks, habits, notes, journal, vault, events) as a ZIP, or import to sync between local and online.
+          <p style={{ color: "var(--text-1)", fontSize: 13, marginBottom: 14 }}>
+            Pick which modules to export or import. Vault is unchecked by default so local and VM encryption salts stay separate.
           </p>
 
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+            <button
+              type="button"
+              className={selectedModules.length === 1 && selectedModules[0] === "finance" ? "btn btn-primary" : "btn btn-ghost"}
+              style={{ padding: "3px 10px", fontSize: 11 }}
+              onClick={() => setSelectedModules(["finance"])}
+            >
+              Finance Only
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              style={{ padding: "3px 10px", fontSize: 11 }}
+              onClick={() => setSelectedModules(DEFAULT_MODULES)}
+            >
+              All (no Vault)
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              style={{ padding: "3px 10px", fontSize: 11 }}
+              onClick={() => setSelectedModules(BACKUP_MODULES.map((m) => m.id))}
+            >
+              All
+            </button>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(115px, 1fr))", gap: 8, marginBottom: 16 }}>
+            {BACKUP_MODULES.map((m) => {
+              const checked = selectedModules.includes(m.id);
+              return (
+                <label
+                  key={m.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    fontSize: 12.5,
+                    color: checked ? "var(--text-0)" : "var(--text-2)",
+                    background: checked ? "var(--bg-2)" : "var(--bg-0)",
+                    border: `1px solid ${checked ? "var(--border-active)" : "var(--border)"}`,
+                    borderRadius: 6,
+                    padding: "6px 10px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleModule(m.id)}
+                  />
+                  <span>{m.label}</span>
+                </label>
+              );
+            })}
+          </div>
+
           <div className="form-row" style={{ marginBottom: 14 }}>
-            <button className="btn btn-primary" onClick={handleExport} disabled={busy}>
-              <Download size={14} /> Download Backup (.zip)
+            <button className="btn btn-primary" onClick={handleExport} disabled={busy || !selectedModules.length}>
+              <Download size={14} /> Download ZIP
             </button>
 
-            <label className="btn btn-outline" style={{ cursor: busy ? "not-allowed" : "pointer" }}>
-              <Upload size={14} /> Import Backup
-              <input type="file" accept=".zip" style={{ display: "none" }} onChange={handleImport} disabled={busy} />
+            <label className="btn btn-outline" style={{ cursor: busy || !selectedModules.length ? "not-allowed" : "pointer" }}>
+              <Upload size={14} /> Import ZIP
+              <input type="file" accept=".zip" style={{ display: "none" }} onChange={handleImport} disabled={busy || !selectedModules.length} />
             </label>
 
             <select

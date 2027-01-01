@@ -249,12 +249,12 @@ Your Phone / Laptop / Any device
 - [x] Add "Install App" prompt button in `Sidebar.jsx` (fixed `Link` import)
 
 ### 3.3 — Finance Improvements
-- [ ] Fix: use rule-based keyword matching as primary categorisation, AI only for ambiguous
-- [ ] Add budget goals per category (e.g. Food: ₹5,000/month)
-  - [ ] `POST /api/finance/budgets`
-  - [ ] Budget vs actual bar chart on Finance dashboard
-- [ ] Export transactions to CSV from the UI
-- [ ] Recurring expense detection
+- [x] Fix: use rule-based keyword matching as primary categorisation, AI only for ambiguous
+- [x] Add budget goals per category (e.g. Food: ₹5,000/month)
+  - [x] `POST /api/finance/budgets`
+  - [x] Budget vs actual bar chart on Finance dashboard
+- [x] Export transactions to CSV from the UI
+- [x] Recurring expense detection
 
 ### 3.4 — Backup & Export
 - [x] `GET /api/backup/export` → returns a zip of all data as JSON

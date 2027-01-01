@@ -4,8 +4,8 @@ import {
   ArcElement, PointElement, LineElement, Filler
 } from 'chart.js';
 import { Bar, Pie, Line } from 'react-chartjs-2';
-import { apiGet, apiPost, apiDelete, apiPatch, apiUpload } from "../api";
-import { Upload, Trash2, Plus, RefreshCw, Search, ChevronLeft, ChevronRight, Sparkles, AlertCircle, CheckCircle2 } from "lucide-react";
+import { apiGet, apiPost, apiDelete, apiPatch, apiUpload, apiDownloadBlob } from "../api";
+import { Upload, Download, Trash2, Plus, RefreshCw, Search, ChevronLeft, ChevronRight, Sparkles, AlertCircle, CheckCircle2 } from "lucide-react";
 
 ChartJS.register(
   CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend,
@@ -94,6 +94,13 @@ export default function FinancePage() {
   const [ambiguous, setAmbiguous] = useState([]);
   const [confirmForms, setConfirmForms] = useState({});
 
+  const [budgetMonth, setBudgetMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [budgets, setBudgets] = useState([]);
+  const [budgetCat, setBudgetCat] = useState("Food & Dining");
+  const [budgetLimit, setBudgetLimit] = useState("");
+  const [recurring, setRecurring] = useState([]);
+  const [recurringTotal, setRecurringTotal] = useState(0);
+
   const [showManual, setShowManual] = useState(false);
   const [manualForm, setManualForm] = useState({
     date: new Date().toISOString().slice(0, 10),
@@ -144,9 +151,57 @@ export default function FinancePage() {
     finally { setInsightsLoading(false); }
   };
 
+  const loadBudgets = useCallback(async () => {
+    try {
+      const data = await apiGet(`/api/finance/budgets?month=${encodeURIComponent(budgetMonth)}&account=${encodeURIComponent(activeAccount)}`, { maxAge: 0 });
+      setBudgets(data.budgets || []);
+    } catch {}
+  }, [budgetMonth, activeAccount]);
+
+  const loadRecurring = useCallback(async () => {
+    try {
+      const data = await apiGet(`/api/finance/recurring?account=${encodeURIComponent(activeAccount)}`, { maxAge: 0 });
+      setRecurring(data.recurring || []);
+      setRecurringTotal(data.total_monthly || 0);
+    } catch {}
+  }, [activeAccount]);
+
+  const saveBudget = async (e) => {
+    e.preventDefault();
+    const limit = parseFloat(budgetLimit);
+    if (!budgetCat || isNaN(limit) || limit < 0) return;
+    try {
+      await apiPost("/api/finance/budgets", { category: budgetCat, monthly_limit: limit });
+      setBudgetLimit("");
+      setStatus({ type: "success", text: `Budget saved for ${budgetCat}.` });
+      loadBudgets();
+    } catch (err) { setStatus({ type: "error", text: err.message }); }
+  };
+
+  const deleteBudget = async (cat) => {
+    try {
+      await apiDelete(`/api/finance/budgets/${encodeURIComponent(cat)}`);
+      loadBudgets();
+    } catch (err) { setStatus({ type: "error", text: err.message }); }
+  };
+
+  const exportCsv = async () => {
+    try {
+      const params = new URLSearchParams({ search: debouncedFilter, category: txnCategory, account: activeAccount });
+      const blob = await apiDownloadBlob(`/api/finance/export/csv?${params}`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) { setStatus({ type: "error", text: "Export failed: " + err.message }); }
+  };
+
   useEffect(() => { loadAccounts(); }, []);
   useEffect(() => { loadDashboard(); }, [period, activeAccount]);
   useEffect(() => { if (tab === "report") loadReport(); }, [tab, activeAccount]);
+  useEffect(() => { if (tab === "budgets") { loadBudgets(); loadRecurring(); } }, [tab, budgetMonth, activeAccount]);
   useEffect(() => {
     if (tab === "transactions") { loadTransactions(); loadAmbiguous(); }
   }, [tab, txnPage, debouncedFilter, txnCategory, txnSort, activeAccount]);
@@ -237,6 +292,7 @@ export default function FinancePage() {
             <Upload size={14} /> {uploading ? "Parsing…" : "Upload"}
             <input type="file" accept=".csv,.pdf,.txt" style={{ display: "none" }} onChange={handleFileSelect} disabled={uploading} />
           </label>
+          <button className="btn btn-ghost" onClick={exportCsv} title="Export transactions to CSV"><Download size={14} /> CSV</button>
           <button className="btn btn-ghost" onClick={() => setShowManual(true)}><Plus size={14} /> Manual</button>
           <button className="btn btn-ghost" onClick={handleClear} title="Clear all data"><Trash2 size={14} /></button>
         </div>
@@ -246,7 +302,7 @@ export default function FinancePage() {
 
       {/* Tabs */}
       <div className="finance-tabs">
-        {["overview", "report", "transactions"].map(t => (
+        {["overview", "budgets", "report", "transactions"].map(t => (
           <button key={t} onClick={() => setTab(t)} className={`finance-tab${tab === t ? " active" : ""}`}>
             {t.charAt(0).toUpperCase() + t.slice(1)}
             {t === "transactions" && ambiguous.length > 0 && (
@@ -635,6 +691,134 @@ export default function FinancePage() {
             </div>
           )}
         </>
+      )}
+
+      {/* ── BUDGETS & RECURRING ── */}
+      {tab === "budgets" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div className="card" style={{ padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+              <div style={{ fontWeight: 600, fontSize: 13 }}>Monthly Budget Goals</div>
+              <input
+                type="month"
+                className="input"
+                style={{ width: "auto" }}
+                value={budgetMonth}
+                onChange={e => setBudgetMonth(e.target.value)}
+              />
+            </div>
+
+            <form onSubmit={saveBudget} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18 }}>
+              <select className="input" style={{ flex: "1 1 160px" }} value={budgetCat} onChange={e => setBudgetCat(e.target.value)}>
+                {CATEGORIES.filter(c => c !== "Transfer").map(c => <option key={c}>{c}</option>)}
+              </select>
+              <input
+                className="input"
+                type="number"
+                min="0"
+                step="100"
+                placeholder="Monthly limit (₹)"
+                style={{ flex: "1 1 140px" }}
+                value={budgetLimit}
+                onChange={e => setBudgetLimit(e.target.value)}
+              />
+              <button type="submit" className="btn btn-primary"><Plus size={14} /> Save Goal</button>
+            </form>
+
+            {budgets.length > 0 ? (
+              <>
+                <div style={{ height: 240, marginBottom: 20 }}>
+                  <Bar
+                    data={{
+                      labels: budgets.map(b => b.category),
+                      datasets: [
+                        { label: "Budget", data: budgets.map(b => b.monthly_limit), backgroundColor: "rgba(59,130,246,.35)", borderRadius: 4, barPercentage: 0.7 },
+                        { label: "Actual", data: budgets.map(b => b.actual), backgroundColor: budgets.map(b => b.percent > 100 ? "#ef4444" : b.percent >= 80 ? "#f59e0b" : "#22c55e"), borderRadius: 4, barPercentage: 0.7 },
+                      ],
+                    }}
+                    options={{ ...chartBase, scales: { x: axisX, y: axisY }, plugins: { ...chartBase.plugins, tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.raw)}` } } } }}
+                  />
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {budgets.map(b => {
+                    const color = b.percent > 100 ? "var(--red)" : b.percent >= 80 ? "var(--amber)" : "var(--green)";
+                    return (
+                      <div key={b.category}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, marginBottom: 4 }}>
+                          <span style={{ fontWeight: 600, color: "var(--text-0)" }}>{b.category}</span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <span style={{ color }}>
+                              {fmt(b.actual)} / {fmt(b.monthly_limit)} ({b.percent}%)
+                            </span>
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ padding: 3, border: "none", color: "var(--text-2)" }}
+                              onClick={() => deleteBudget(b.category)}
+                              title="Remove budget"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        </div>
+                        <div style={{ height: 6, borderRadius: 4, background: "var(--bg-0)", overflow: "hidden" }}>
+                          <div style={{ width: `${Math.min(b.percent, 100)}%`, height: "100%", background: color, transition: "width .2s" }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div style={{ fontSize: 13, color: "var(--text-2)", padding: "12px 0" }}>
+                No budget goals set yet. Add a category limit above to track monthly progress.
+              </div>
+            )}
+          </div>
+
+          {/* Recurring Expenses */}
+          <div className="card" style={{ padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
+              <div style={{ fontWeight: 600, fontSize: 13 }}>Detected Recurring Expenses</div>
+              {recurringTotal > 0 && (
+                <span style={{ fontSize: 12, color: "var(--amber)", fontWeight: 600 }}>
+                  ~{fmt(recurringTotal)} / month
+                </span>
+              )}
+            </div>
+            {recurring.length > 0 ? (
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ borderBottom: "1px solid var(--border)", color: "var(--text-2)", fontSize: 11, textAlign: "left" }}>
+                      <th style={{ padding: "6px 8px" }}>Merchant</th>
+                      <th style={{ padding: "6px 8px" }}>Category</th>
+                      <th style={{ padding: "6px 8px" }}>Avg Amount</th>
+                      <th style={{ padding: "6px 8px" }}>Months</th>
+                      <th style={{ padding: "6px 8px" }}>Last Seen</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recurring.map((r, i) => (
+                      <tr key={i} style={{ borderBottom: "1px solid var(--border)" }}>
+                        <td style={{ padding: "8px", fontWeight: 500, color: "var(--text-0)" }}>{r.merchant}</td>
+                        <td style={{ padding: "8px", color: CAT_COLORS[r.category] || "var(--text-1)", fontSize: 12 }}>{r.category}</td>
+                        <td style={{ padding: "8px", color: "var(--red)" }}>{fmt(r.avg_amount)}</td>
+                        <td style={{ padding: "8px", color: "var(--text-2)" }}>{r.months}</td>
+                        <td style={{ padding: "8px", color: "var(--text-2)", fontSize: 12 }}>{r.last_date}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div style={{ fontSize: 13, color: "var(--text-2)" }}>
+                No recurring expenses detected yet (needs similar charges across 2+ months).
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Manual Modal */}
