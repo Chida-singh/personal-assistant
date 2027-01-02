@@ -175,10 +175,13 @@ export default function HabitsPage() {
     return "var(--green)";
   }
 
+  const todayStr = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
+
   function cellBg(date, hid) {
     const key = logKey(date, hid);
-    if (!(key in logs)) return "transparent";
-    return logs[key] === true ? "rgba(34,197,94,.12)" : "rgba(239,68,68,.08)";
+    if (logs[key] === true) return "rgba(34,197,94,.12)";
+    if (key in logs || date < todayStr) return "rgba(239,68,68,.10)";
+    return "transparent";
   }
 
   return (
@@ -290,12 +293,12 @@ export default function HabitsPage() {
                       );
                     }
                     const checked = logs[key] === true;
-                    const hasLog = key in logs;
+                    const isMissed = !checked && (key in logs || date < todayStr);
                     return (
                       <td key={h.id} onClick={() => toggleCheckbox(date, h.id)}
                         style={{ ...tdS, background: cellBg(date, h.id), cursor: "pointer", textAlign: "center", userSelect: "none" }}>
-                        <span style={{ fontSize: 15, color: checked ? "var(--green)" : hasLog ? "var(--red)" : "var(--text-2)" }}>
-                          {checked ? "✓" : "·"}
+                        <span style={{ fontSize: 15, color: checked ? "var(--green)" : isMissed ? "var(--red)" : "var(--text-2)" }}>
+                          {checked ? "✓" : isMissed ? "×" : "·"}
                         </span>
                       </td>
                     );
