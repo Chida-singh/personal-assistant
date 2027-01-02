@@ -17,6 +17,11 @@ class HabitCreate(BaseModel):
     month: Optional[str] = None  # YYYY-MM
 
 
+class HabitUpdate(BaseModel):
+    name: str
+    type: str = "checkbox"
+
+
 class HabitReorder(BaseModel):
     ordered_ids: list[str]
 
@@ -42,6 +47,22 @@ def add_habit(body: HabitCreate, session: Session = Depends(get_session)):
     month_str = (body.month or "").strip() or datetime.now().strftime("%Y-%m")
     count = len(session.exec(select(Habit).where(Habit.month == month_str)).all())
     habit = Habit(name=body.name, type=body.type, order=count, month=month_str)
+    session.add(habit)
+    session.commit()
+    session.refresh(habit)
+    return {"id": habit.id, "name": habit.name, "type": habit.type, "order": habit.order, "month": habit.month}
+
+
+@router.put("/{habit_id}")
+def update_habit(habit_id: str, body: HabitUpdate, session: Session = Depends(get_session)):
+    habit = session.exec(select(Habit).where(Habit.id == habit_id)).first()
+    if not habit:
+        raise HTTPException(404, "Habit not found")
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(400, "Habit name cannot be empty")
+    habit.name = name
+    habit.type = body.type if body.type in ("checkbox", "number") else habit.type
     session.add(habit)
     session.commit()
     session.refresh(habit)

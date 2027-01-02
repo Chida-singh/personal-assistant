@@ -20,6 +20,9 @@ export default function HabitsPage() {
   const [newType, setNewType] = useState("checkbox");
   const [editingCell, setEditingCell] = useState(null);
   const [numInput, setNumInput] = useState("");
+  const [editingHabit, setEditingHabit] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [editType, setEditType] = useState("checkbox");
   const [dragHabitId, setDragHabitId] = useState(null);
   const [dragOverId, setDragOverId] = useState(null);
 
@@ -105,6 +108,26 @@ export default function HabitsPage() {
   async function deleteHabit(hid) {
     if (!confirm("Delete this habit and all its logs?")) return;
     try { await apiDelete(`/api/habits/${hid}`); setHabits(prev => prev.filter(h => h.id !== hid)); } catch { }
+    if (editingHabit?.id === hid) setEditingHabit(null);
+  }
+
+  function openEditHabit(h) {
+    setEditingHabit(h);
+    setEditName(h.name);
+    setEditType(h.type);
+  }
+
+  async function saveEditHabit(e) {
+    if (e) e.preventDefault();
+    if (!editingHabit || !editName.trim()) return;
+    try {
+      const updated = await apiPut(`/api/habits/${editingHabit.id}`, {
+        name: editName.trim(),
+        type: editType,
+      });
+      setHabits(prev => prev.map(h => (h.id === updated.id ? updated : h)));
+      setEditingHabit(null);
+    } catch { }
   }
 
   async function saveOrder(nextHabits, prevHabits) {
@@ -197,6 +220,8 @@ export default function HabitsPage() {
                 <th
                   key={h.id}
                   draggable
+                  title="Right-click to edit"
+                  onContextMenu={e => { e.preventDefault(); openEditHabit(h); }}
                   onDragStart={() => setDragHabitId(h.id)}
                   onDragOver={(e) => { e.preventDefault(); if (dragOverId !== h.id) setDragOverId(h.id); }}
                   onDragLeave={() => setDragOverId(null)}
@@ -295,6 +320,45 @@ export default function HabitsPage() {
       {habits.length === 0 && (
         <div style={{ textAlign: "center", color: "var(--text-2)", marginTop: 48, fontSize: 14 }}>
           No habits yet — click <strong style={{ color: "var(--accent)" }}>+ Add Habit</strong> to start tracking.
+        </div>
+      )}
+
+      {editingHabit && (
+        <div className="modal-overlay" onClick={() => setEditingHabit(null)}>
+          <form className="modal-content fade-in" onClick={e => e.stopPropagation()} onSubmit={saveEditHabit}>
+            <h3>Edit Habit</h3>
+            <input
+              autoFocus
+              className="input"
+              placeholder="Habit name"
+              value={editName}
+              onChange={e => setEditName(e.target.value)}
+              style={{ marginBottom: 10 }}
+            />
+            <select
+              className="input"
+              value={editType}
+              onChange={e => setEditType(e.target.value)}
+              style={{ marginBottom: 16 }}
+            >
+              <option value="checkbox">Checkbox</option>
+              <option value="number">Number</option>
+            </select>
+            <div className="modal-actions" style={{ justifyContent: "space-between" }}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ color: "var(--red)" }}
+                onClick={() => deleteHabit(editingHabit.id)}
+              >
+                <Trash2 size={13} /> Delete
+              </button>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" className="btn btn-ghost" onClick={() => setEditingHabit(null)}>Cancel</button>
+                <button type="submit" className="btn btn-primary">Save</button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
     </div>
