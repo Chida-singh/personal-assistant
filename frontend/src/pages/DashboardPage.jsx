@@ -26,11 +26,21 @@ export default function DashboardPage() {
   const [journalMood, setJournalMood] = useState(3);
   const [journalText, setJournalText] = useState("");
   const [journalSaved, setJournalSaved] = useState(false);
+  const [habitInputs, setHabitInputs] = useState({});
 
   const loadDashboard = async () => {
     try {
       const res = await apiGet("/api/dashboard");
       setData(res);
+      if (res.habits?.items) {
+        const inputs = {};
+        res.habits.items.forEach((h) => {
+          if (h.type === "number") {
+            inputs[h.id] = h.value != null && h.value !== false ? String(h.value) : "";
+          }
+        });
+        setHabitInputs(inputs);
+      }
       if (res.journal) {
         setJournalMood(res.journal.mood || 3);
         setJournalText(res.journal.content || "");
@@ -53,7 +63,7 @@ export default function DashboardPage() {
       const updated = prev.habits.items.map((h) =>
         h.id === habitId ? { ...h, completed: nextVal, value: nextVal } : h
       );
-      const completedCount = updated.filter((h) => h.completed).length;
+      const completedCount = updated.filter((h) => h.type === "checkbox" && h.completed).length;
       const totalCount = prev.habits.total;
       return {
         ...prev,
@@ -71,6 +81,37 @@ export default function DashboardPage() {
         date: data.date,
         habit_id: habitId,
         value: nextVal,
+      });
+    } catch {
+      loadDashboard();
+    }
+  };
+
+  const saveNumberHabit = async (habitId) => {
+    if (!data) return;
+    const raw = (habitInputs[habitId] ?? "").trim();
+    if (raw === "") return;
+    const val = parseFloat(raw);
+    if (isNaN(val)) return;
+
+    const current = data.habits.items.find((h) => h.id === habitId);
+    if (current && current.value === val) return;
+
+    setData((prev) => ({
+      ...prev,
+      habits: {
+        ...prev.habits,
+        items: prev.habits.items.map((h) =>
+          h.id === habitId ? { ...h, value: val, completed: val > 0 } : h
+        ),
+      },
+    }));
+
+    try {
+      await apiPost("/api/habits/logs", {
+        date: data.date,
+        habit_id: habitId,
+        value: val,
       });
     } catch {
       loadDashboard();
@@ -170,43 +211,78 @@ export default function DashboardPage() {
 
           <div className="widget-list">
             {habits.items.length > 0 ? (
-              habits.items.slice(0, 5).map((h) => (
-                <div
-                  key={h.id}
-                  onClick={() => toggleHabit(h.id, h.completed)}
-                  className="widget-row clickable"
-                  style={{
-                    transition: "all .15s",
-                  }}
-                >
+              habits.items.slice(0, 5).map((h) =>
+                h.type === "number" ? (
                   <div
-                    style={{
-                      width: 16,
-                      height: 16,
-                      borderRadius: 4,
-                      border: h.completed ? "1px solid var(--amber)" : "1px solid var(--border-active)",
-                      background: h.completed ? "var(--amber)" : "transparent",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: 10,
-                      color: "#111",
-                      fontWeight: 700,
-                    }}
+                    key={h.id}
+                    className="widget-row"
+                    style={{ justifyContent: "space-between", gap: 10 }}
                   >
-                    {h.completed ? "✓" : ""}
+                    <span style={{ fontSize: 13, color: "var(--text-0)" }}>
+                      {h.name}
+                    </span>
+                    <input
+                      type="number"
+                      step="any"
+                      className="input"
+                      placeholder="—"
+                      value={habitInputs[h.id] ?? ""}
+                      onChange={(e) =>
+                        setHabitInputs((prev) => ({ ...prev, [h.id]: e.target.value }))
+                      }
+                      onBlur={() => saveNumberHabit(h.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      style={{
+                        width: 76,
+                        padding: "3px 8px",
+                        fontSize: 12,
+                        textAlign: "right",
+                        color: h.value != null && h.value !== false ? "var(--accent)" : "var(--text-0)",
+                      }}
+                    />
                   </div>
-                  <span
+                ) : (
+                  <div
+                    key={h.id}
+                    onClick={() => toggleHabit(h.id, h.completed)}
+                    className="widget-row clickable"
                     style={{
-                      fontSize: 13,
-                      color: h.completed ? "var(--text-2)" : "var(--text-0)",
-                      textDecoration: h.completed ? "line-through" : "none",
+                      transition: "all .15s",
                     }}
                   >
-                    {h.name}
-                  </span>
-                </div>
-              ))
+                    <div
+                      style={{
+                        width: 16,
+                        height: 16,
+                        borderRadius: 4,
+                        border: h.completed ? "1px solid var(--amber)" : "1px solid var(--border-active)",
+                        background: h.completed ? "var(--amber)" : "transparent",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: 10,
+                        color: "#111",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {h.completed ? "✓" : ""}
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 13,
+                        color: h.completed ? "var(--text-2)" : "var(--text-0)",
+                        textDecoration: h.completed ? "line-through" : "none",
+                      }}
+                    >
+                      {h.name}
+                    </span>
+                  </div>
+                )
+              )
             ) : (
               <div style={{ color: "var(--text-2)", fontSize: 12, padding: "16px 0", textAlign: "center" }}>
                 No habits configured. <Link to="/habits" style={{ color: "var(--accent)" }}>Add one</Link>

@@ -23,8 +23,11 @@ def get_dashboard_summary(session: Session = Depends(get_session)):
     else:
         greeting = "Good evening"
 
-    # 1. Habits for today
-    habits = session.exec(select(Habit).order_by(Habit.order)).all()
+    # 1. Habits for today (scoped to current month)
+    current_month = now.strftime("%Y-%m")
+    habits = session.exec(
+        select(Habit).where(Habit.month == current_month).order_by(Habit.order)
+    ).all()
     today_logs = session.exec(select(HabitLog).where(HabitLog.date == today_str)).all()
     log_map = {l.habit_id: json.loads(l.value) if l.value is not None else None for l in today_logs}
 
